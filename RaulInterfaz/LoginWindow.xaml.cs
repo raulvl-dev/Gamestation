@@ -1,125 +1,245 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Threading;
+using MySql.Data.MySqlClient;
 
 namespace ProyectoRaul
 {
     public partial class LoginWindow : Window
     {
-        private static Dictionary<string, int> intentosFallidos = new Dictionary<string, int>();
-        private static Dictionary<string, DateTime> tiempoBloqueo = new Dictionary<string, DateTime>();
+        private static Dictionary<string, int> intentosFallidos =
+            new Dictionary<string, int>();
+
+        private static Dictionary<string, DateTime> tiempoBloqueo =
+            new Dictionary<string, DateTime>();
+
         private DispatcherTimer timerVerificacion;
 
         public LoginWindow()
         {
             InitializeComponent();
 
-            // Timer para actualizar la interfaz o comprobar si ya pasó el tiempo de bloqueo
             timerVerificacion = new DispatcherTimer();
             timerVerificacion.Interval = TimeSpan.FromSeconds(1);
             timerVerificacion.Tick += TimerVerificacion_Tick;
             timerVerificacion.Start();
         }
 
+        // Comprobar el tiempo de bloqueo
         private void TimerVerificacion_Tick(object sender, EventArgs e)
         {
-            string usuario = txtUsuario.Text.Trim();
-            if (!string.IsNullOrEmpty(usuario) && tiempoBloqueo.ContainsKey(usuario))
+            foreach (string usuario in tiempoBloqueo.Keys.ToList())
             {
-                var tiempoRestante = 60 - (DateTime.Now - tiempoBloqueo[usuario]).TotalSeconds;
-                if (tiempoRestante <= 0)
+                if (DateTime.Now >= tiempoBloqueo[usuario])
                 {
-                    // Expiró el bloqueo
                     tiempoBloqueo.Remove(usuario);
-                    intentosFallidos[usuario] = 0;
-                    BorderError.Visibility = Visibility.Collapsed;
+                    intentosFallidos.Remove(usuario);
+
+                    if (txtUsuario.Text.Trim() == usuario)
+                    {
+                        BorderError.Visibility = Visibility.Collapsed;
+                        txtError.Text = "";
+                    }
+                }
+                else if (txtUsuario.Text.Trim() == usuario)
+                {
+                    TimeSpan restante = tiempoBloqueo[usuario] - DateTime.Now;
+
+                    BorderError.Visibility = Visibility.Visible;
+                    txtError.Text =
+                        $"Cuenta bloqueada. Espera {(int)Math.Ceiling(restante.TotalSeconds)} segundos.";
                 }
             }
         }
 
+        // Iniciar sesión
         private void Login_Click(object sender, RoutedEventArgs e)
         {
             string usuario = txtUsuario.Text.Trim();
             string password = txtPassword.Password;
 
-            // Validación para cuando no se rellenan los campos (TC 04)
-            if (string.IsNullOrEmpty(usuario) || string.IsNullOrEmpty(password))
+            if (string.IsNullOrWhiteSpace(usuario) ||
+                string.IsNullOrWhiteSpace(password))
             {
-                txtError.Text = "Introduzca datos";
                 BorderError.Visibility = Visibility.Visible;
+                txtError.Text = "Introduce el usuario y la contraseña.";
                 return;
             }
 
-            var usuariosValidos = new Dictionary<string, string>
-            {
-                { "admin", "1234" },
-                { "raul", "password123" },
-                { "invitado", "0000" }
-            };
-
-            // Comprobar si el usuario está bloqueado y si aún no han pasado los 60 segundos
             if (tiempoBloqueo.ContainsKey(usuario))
             {
-                double segundosPasados = (DateTime.Now - tiempoBloqueo[usuario]).TotalSeconds;
-                if (segundosPasados < 60)
+                if (DateTime.Now < tiempoBloqueo[usuario])
                 {
-                    int segundosRestantes = (int)(60 - segundosPasados);
-                    txtError.Text = $"Perfil bloqueado. Inténtelo en {segundosRestantes} segundos.";
+                    TimeSpan restante = tiempoBloqueo[usuario] - DateTime.Now;
+
                     BorderError.Visibility = Visibility.Visible;
+                    txtError.Text =
+                        $"Cuenta bloqueada. Espera {(int)Math.Ceiling(restante.TotalSeconds)} segundos.";
                     return;
                 }
                 else
                 {
-                    // Limpiar bloqueo tras transcurrir los 60 segundos
                     tiempoBloqueo.Remove(usuario);
-                    intentosFallidos[usuario] = 0;
+                    intentosFallidos.Remove(usuario);
                 }
             }
 
-            if (!usuariosValidos.ContainsKey(usuario))
+            bool credencialesCorrectas;
+
+            try
             {
-                txtError.Text = "El usuario introducido no existe.";
-                BorderError.Visibility = Visibility.Visible;
+                DatabaseHelper db = new DatabaseHelper();
+                credencialesCorrectas =
+                    db.ValidarUsuario(usuario, password);
+            }
+
+            catch (Exception)
+            {
+                MostrarErrorConexion();
                 return;
             }
 
-            if (usuariosValidos[usuario] != password)
+
+            if (credencialesCorrectas)
+            {
+                intentosFallidos.Remove(usuario);
+                tiempoBloqueo.Remove(usuario);
+
+                MainWindow ventanaPrincipal = new MainWindow(usuario);
+                ventanaPrincipal.Show();
+
+                timerVerificacion.Stop();
+                this.Close();
+            }
+            else
             {
                 if (!intentosFallidos.ContainsKey(usuario))
                 {
                     intentosFallidos[usuario] = 0;
                 }
+
                 intentosFallidos[usuario]++;
 
-                int intentosRestantes = 3 - intentosFallidos[usuario];
-
-                if (intentosRestantes > 0)
+                if (intentosFallidos[usuario] >= 3)
                 {
-                    txtError.Text = $"Contraseña incorrecta. Te quedan {intentosRestantes} intentos.";
+                    tiempoBloqueo[usuario] =
+                        DateTime.Now.AddSeconds(60);
+
+                    BorderError.Visibility = Visibility.Visible;
+                    txtError.Text =
+                        "Demasiados intentos. Cuenta bloqueada durante 60 segundos.";
                 }
                 else
                 {
-                    // Registrar el momento exacto del bloqueo
-                    tiempoBloqueo[usuario] = DateTime.Now;
-                    txtError.Text = "Cuenta bloqueada durante 60 segundos por 3 intentos fallidos.";
-                }
+                    int restantes = 3 - intentosFallidos[usuario];
 
-                BorderError.Visibility = Visibility.Visible;
+                    BorderError.Visibility = Visibility.Visible;
+                    txtError.Text =
+                        $"Usuario o contraseña incorrectos. Te quedan {restantes} intentos.";
+                }
+            }
+        }
+
+        // Registrar un usuario nuevo
+
+        private void NuevoUsuario_Click(object sender, RoutedEventArgs e)
+        {
+            string usuario = txtUsuario.Text.Trim();
+            string password = txtPassword.Password;
+
+            if (string.IsNullOrWhiteSpace(usuario) ||
+                string.IsNullOrWhiteSpace(password))
+            {
+                MostrarMensaje("Introduce un usuario y una contraseña.", false);
                 return;
             }
 
-            // Inicio exitoso
-            intentosFallidos[usuario] = 0;
-            tiempoBloqueo.Remove(usuario);
-            MainWindow principal = new MainWindow(usuario);
-            principal.Show();
-            this.Close();
+            try
+            {
+                DatabaseHelper db = new DatabaseHelper();
+                db.RegistrarUsuario(usuario, password);
+
+                MostrarMensaje(
+                    "¡Usuario creado correctamente! Ya puedes iniciar sesión.",
+                    true);
+
+                txtPassword.Clear();
+            }
+
+            catch (MySqlException ex)
+            {
+                if (ex.Number == 1062)
+                {
+                    MostrarMensaje("Ese nombre de usuario ya existe.", false);
+                }
+                else
+                {
+                    MostrarErrorConexion();
+                }
+            }
+            catch (Exception)
+            {
+                MostrarErrorConexion();
+            }
+
         }
 
+        // Mostrar mensajes con colores diferentes
+        private void MostrarMensaje(string mensaje, bool correcto)
+        {
+            BorderError.Visibility = Visibility.Visible;
+            txtError.Text = mensaje;
+
+            if (correcto)
+            {
+                BorderError.Background =
+                    new System.Windows.Media.SolidColorBrush(
+                        System.Windows.Media.Color.FromRgb(220, 252, 231));
+
+                txtError.Foreground =
+                    new System.Windows.Media.SolidColorBrush(
+                        System.Windows.Media.Color.FromRgb(22, 101, 52));
+            }
+            else
+            {
+                BorderError.Background =
+                    new System.Windows.Media.SolidColorBrush(
+                        System.Windows.Media.Color.FromRgb(254, 226, 226));
+
+                txtError.Foreground =
+                    new System.Windows.Media.SolidColorBrush(
+                        System.Windows.Media.Color.FromRgb(185, 28, 28));
+            }
+        }
+
+
+        //Controla el error que aparece cuando no se puede conectar con la base de datos
+        private void MostrarErrorConexion()
+        {
+            BorderError.Visibility = Visibility.Visible;
+
+            txtError.Text =
+                "El servicio de base de datos no está disponible actualmente. Por favor, inténtelo de nuevo más tarde.";
+
+            BorderError.Background =
+                new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(254, 243, 199));
+
+            txtError.Foreground =
+                new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(146, 64, 14));
+        }
+
+
+
+        // Salir de la aplicación
         private void Salir_Click(object sender, RoutedEventArgs e)
         {
-            Close();
+            timerVerificacion.Stop();
+            this.Close();
         }
     }
 }
