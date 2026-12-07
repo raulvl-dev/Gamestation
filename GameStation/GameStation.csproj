@@ -1,0 +1,68 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0-windows</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UseWPF>true</UseWPF>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Content Include="Resources\Images\**\*.*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Content Remove="Resources\Images\Banner\CS2.jpg" />
+	  <Content Remove="Resources\Images\Banner\Cyberpunk.jpg" />
+	  <Content Remove="Resources\Images\Banner\FC27.jpg" />
+	  <Content Remove="Resources\Images\Banner\GTAV.jpg" />
+	  <Content Remove="Resources\Images\Banner\GTAVI.jpg" />
+	  <Content Remove="Resources\Images\Banner\Minecraft.jpg" />
+	  <Content Remove="Resources\Images\Banner\Overwatch.jpg" />
+	  <Content Remove="Resources\Images\Banner\Witcher4.jpg" />
+	  <Content Remove="Resources\Images\Banner\WoW.jpg" />
+	  <Content Remove="Resources\Images\Grid\CS2.jpg" />
+	  <Content Remove="Resources\Images\Grid\Cyberpunk.jpg" />
+	  <Content Remove="Resources\Images\Grid\FC27.jpg" />
+	  <Content Remove="Resources\Images\Grid\GTAV.jpg" />
+	  <Content Remove="Resources\Images\Grid\GTAVI.jpg" />
+	  <Content Remove="Resources\Images\Grid\Minecraft.jpg" />
+	  <Content Remove="Resources\Images\Grid\Overwatch.jpg" />
+	  <Content Remove="Resources\Images\Grid\Witcher4.jpg" />
+	  <Content Remove="Resources\Images\Grid\WoW.jpg" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\GameStation.Componentes\GameStation.Componentes.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="MySql.Data" Version="26.10.0" />
+		<PackageReference Include="System.Speech" Version="10.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Resource Include="Resources\Images\Banner\CS2.jpg" />
+	  <Resource Include="Resources\Images\Banner\Cyberpunk.jpg" />
+	  <Resource Include="Resources\Images\Banner\FC27.jpg" />
+	  <Resource Include="Resources\Images\Banner\GTAV.jpg" />
+	  <Resource Include="Resources\Images\Banner\GTAVI.jpg" />
+	  <Resource Include="Resources\Images\Banner\Minecraft.jpg" />
+	  <Resource Include="Resources\Images\Banner\Overwatch.jpg" />
+	  <Resource Include="Resources\Images\Banner\Witcher4.jpg" />
+	  <Resource Include="Resources\Images\Banner\WoW.jpg" />
+	  <Resource Include="Resources\Images\Grid\CS2.jpg" />
+	  <Resource Include="Resources\Images\Grid\Cyberpunk.jpg" />
+	  <Resource Include="Resources\Images\Grid\FC27.jpg" />
+	  <Resource Include="Resources\Images\Grid\GTAV.jpg" />
+	  <Resource Include="Resources\Images\Grid\GTAVI.jpg" />
+	  <Resource Include="Resources\Images\Grid\Minecraft.jpg" />
+	  <Resource Include="Resources\Images\Grid\Overwatch.jpg" />
+	  <Resource Include="Resources\Images\Grid\Witcher4.jpg" />
+	  <Resource Include="Resources\Images\Grid\WoW.jpg" />
+	</ItemGroup>
+
+</Project>

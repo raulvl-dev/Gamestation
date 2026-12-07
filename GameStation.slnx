@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="GameStation.Componentes/GameStation.Componentes.csproj" Id="d0208dc0-8e44-4283-a800-e4a09b3af951" />
+  <Project Path="GameStation/GameStation.csproj" />
+</Solution>

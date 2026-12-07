@@ -1,0 +1,171 @@
+﻿<Window x:Class="GameStation.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="GameStation — Autenticación"
+        Width="500"
+        Height="700"
+        MinWidth="500"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize"
+        Background="#080c14">
+
+    <Border Background="#080c14" Padding="35">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0"
+                       Text="GAMESTATION"
+                       FontSize="24"
+                       FontWeight="Black"
+                       Foreground="#f8fafc"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,30"/>
+
+            <StackPanel Grid.Row="1" VerticalAlignment="Center">
+
+                <TextBlock Text="NOMBRE DE USUARIO"
+                           Foreground="#94a3b8"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           Margin="0,0,0,6"/>
+                <Border Background="#162030"
+                        CornerRadius="6"
+                        BorderBrush="#22334f"
+                        BorderThickness="1"
+                        Height="40"
+                        Margin="0,0,0,16">
+                    <TextBox x:Name="txtUsuario"
+                             TextChanged="TxtUsuario_TextChanged"
+                             Background="Transparent"
+                             Foreground="#f8fafc"
+                             CaretBrush="#f8fafc"
+                             BorderThickness="0"
+                             VerticalContentAlignment="Center"
+                             Padding="12,0"
+                             FontSize="13"/>
+                </Border>
+
+                <TextBlock Text="CONTRASEÑA"
+                           Foreground="#94a3b8"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           Margin="0,0,0,6"/>
+                <Border Background="#162030"
+                        CornerRadius="6"
+                        BorderBrush="#22334f"
+                        BorderThickness="1"
+                        Height="40"
+                        Margin="0,0,0,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="42"/>
+                        </Grid.ColumnDefinitions>
+
+                        <PasswordBox x:Name="txtPassword"
+                                     Grid.Column="0"
+                                     Background="Transparent"
+                                     Foreground="#f8fafc"
+                                     CaretBrush="#f8fafc"
+                                     BorderThickness="0"
+                                     VerticalContentAlignment="Center"
+                                     Padding="12,0"
+                                     FontSize="13"/>
+
+                        <TextBox x:Name="txtPasswordVisible"
+                                 Grid.Column="0"
+                                 Background="Transparent"
+                                 Foreground="#f8fafc"
+                                 CaretBrush="#f8fafc"
+                                 BorderThickness="0"
+                                 VerticalContentAlignment="Center"
+                                 Padding="12,0"
+                                 FontSize="13"
+                                 Visibility="Collapsed"/>
+
+                        <Button x:Name="btnTogglePassword"
+                                Grid.Column="1"
+                                Click="TogglePassword_Click"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Cursor="Hand"
+                                ToolTip="Mostrar / ocultar contraseña">
+                            <Grid Width="20" Height="20">
+                                <Path x:Name="IconoOjoAbierto"
+                                      Data="M 1,10 C 3.5,5.2 6.6,3 10,3 C 13.4,3 16.5,5.2 19,10 C 16.5,14.8 13.4,17 10,17 C 6.6,17 3.5,14.8 1,10 Z M 10,6.5 A 3.5,3.5 0 1,0 10,13.5 A 3.5,3.5 0 1,0 10,6.5 Z"
+                                      Fill="#c6d4df"
+                                      Stretch="Uniform"/>
+                                <Path x:Name="IconoOjoCerrado"
+                                      Data="M 2,18 L 18,2 M 4.2,6.2 C 2.8,7.3 1.8,8.6 1,10 C 3.5,14.8 6.6,17 10,17 C 11.7,17 13.3,16.4 14.8,15.4 M 7.8,12.2 A 3.5,3.5 0 0,0 12.2,7.8 M 7.5,3.4 C 8.3,3.1 9.1,3 10,3 C 13.4,3 16.5,5.2 19,10 C 18.3,11.3 17.5,12.5 16.5,13.4"
+                                      Stroke="#66c0f4"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Fill="{x:Null}"
+                                      Stretch="Uniform"
+                                      Visibility="Collapsed"/>
+                            </Grid>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="BorderError"
+                        Background="#221013"
+                        BorderBrush="#521c24"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,8"
+                        Margin="0,0,0,16"
+                        Visibility="Collapsed">
+                    <TextBlock x:Name="txtError"
+                               Text=""
+                               Foreground="#ef4444"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"/>
+                </Border>
+
+                <Button x:Name="btnLogin"
+                        Content="INICIAR SESIÓN"
+                        Height="42"
+                        Click="Login_Click"
+                        Background="#10b981"
+                        Foreground="#ffffff"
+                        FontSize="12"
+                        FontWeight="Bold"
+                        BorderThickness="0"
+                        Cursor="Hand"
+                        Margin="0,0,0,10"/>
+
+                <Button x:Name="btnNuevoUsuario"
+                        Content="NUEVO USUARIO"
+                        Height="42"
+                        Click="NuevoUsuario_Click"
+                        Background="#10b981"
+                        Foreground="#ffffff"
+                        FontSize="12"
+                        FontWeight="Bold"
+                        BorderThickness="0"
+                        Cursor="Hand"
+                        Margin="0,0,0,10"/>
+
+                <Button Content="Salir"
+                        Height="36"
+                        Click="Salir_Click"
+                        Background="Transparent"
+                        Foreground="#94a3b8"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        BorderThickness="0"
+                        Cursor="Hand"
+                        HorizontalAlignment="Center"/>
+
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

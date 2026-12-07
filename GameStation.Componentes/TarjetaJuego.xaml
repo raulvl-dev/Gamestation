@@ -1,0 +1,121 @@
+<UserControl x:Class="GameStation.Componentes.TarjetaJuego"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="310"
+             Height="175"
+             Margin="10"
+             RenderTransformOrigin="0.5,0.5">
+    <UserControl.RenderTransform>
+        <TransformGroup>
+            <ScaleTransform x:Name="TarjetaEscala" ScaleX="1" ScaleY="1"/>
+            <TranslateTransform x:Name="TarjetaDesplazamiento" X="0" Y="0"/>
+        </TransformGroup>
+    </UserControl.RenderTransform>
+
+    <UserControl.Effect>
+        <DropShadowEffect x:Name="SombraTarjeta"
+                          Color="#000000"
+                          BlurRadius="10"
+                          ShadowDepth="3"
+                          Opacity="0.45"/>
+    </UserControl.Effect>
+
+    <UserControl.Style>
+        <Style TargetType="UserControl">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Panel.ZIndex" Value="30"/>
+                    <Setter Property="RenderTransform">
+                        <Setter.Value>
+                            <TransformGroup>
+                                <ScaleTransform ScaleX="1.07" ScaleY="1.07"/>
+                                <TranslateTransform X="0" Y="-4"/>
+                            </TransformGroup>
+                        </Setter.Value>
+                    </Setter>
+                    <Setter Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect Color="#66c0f4"
+                                              BlurRadius="24"
+                                              ShadowDepth="0"
+                                              Opacity="0.85"/>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Style>
+
+    <Border x:Name="CardBorder"
+            Background="#1b2838"
+            CornerRadius="8"
+            BorderBrush="#2a475e"
+            BorderThickness="1.5"
+            ClipToBounds="True">
+
+        <Grid>
+            <Image x:Name="ImgCaratula"
+                   Stretch="UniformToFill"
+                   RenderTransformOrigin="0.5,0.5"
+                   RenderOptions.BitmapScalingMode="HighQuality">
+                <Image.RenderTransform>
+                    <ScaleTransform x:Name="ImagenZoom" ScaleX="1" ScaleY="1"/>
+                </Image.RenderTransform>
+            </Image>
+
+            <Border x:Name="OverlayBrillo"
+                    IsHitTestVisible="False"
+                    Opacity="0">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#2266c0f4" Offset="0"/>
+                        <GradientStop Color="#0066c0f4" Offset="0.55"/>
+                        <GradientStop Color="#1A34d399" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <Border x:Name="BadgeTitulo"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Background="#e00f172a"
+                    CornerRadius="0,0,6,0"
+                    Padding="10,4">
+                <TextBlock x:Name="TxtTitulo"
+                           Text="Juego"
+                           FontSize="12.5"
+                           FontWeight="Bold"
+                           Foreground="#ffffff"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="200"/>
+            </Border>
+
+            <Border HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Background="#e00f172a"
+                    CornerRadius="6,0,0,0"
+                    Padding="10,6">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtPrecio"
+                               Text="29,99 €"
+                               FontSize="13.5"
+                               FontWeight="Bold"
+                               Foreground="#ffffff"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+
+                    <Button x:Name="BtnAnadirCarrito"
+                            Content="+ Carrito"
+                            Click="BtnAnadirCarrito_Click"
+                            Background="#10b981"
+                            Foreground="White"
+                            FontSize="11"
+                            FontWeight="Bold"
+                            Padding="9,4"
+                            BorderThickness="0"
+                            Cursor="Hand"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

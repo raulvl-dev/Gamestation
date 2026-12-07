@@ -1,0 +1,194 @@
+﻿<Window x:Class="GameStation.Views.CarritoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Carrito de compra — GameStation"
+        Width="600"
+        Height="470"
+        MinWidth="460"
+        MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        Background="#12161f"
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <Style x:Key="CarritoPillButton" TargetType="Button">
+            <Setter Property="Background" Value="#1d2636"/>
+            <Setter Property="Foreground" Value="#d7e3ee"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="BorderBrush" Value="#2d3b52"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#263348"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#66c0f4"/>
+                                <Setter Property="Foreground" Value="#ffffff"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CarritoBuyButton" TargetType="Button">
+            <Setter Property="Background" Value="#1b6ca8"/>
+            <Setter Property="Foreground" Value="#ffffff"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="BorderBrush" Value="#3898e0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2382c9"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#66c0f4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="RaizCarrito" Margin="18" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <TranslateTransform x:Name="TransicionCarrito" X="0" Y="8"/>
+        </Grid.RenderTransform>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       Text="🛒 TU CARRITO"
+                       FontSize="18"
+                       FontWeight="Black"
+                       Foreground="#ffffff"
+                       VerticalAlignment="Center"/>
+
+            <TextBlock Grid.Column="1"
+                       Text="Esc para cerrar"
+                       FontSize="11"
+                       Foreground="#7e8c9f"
+                       VerticalAlignment="Center"/>
+        </Grid>
+
+        <Border Grid.Row="1"
+                Background="#161c28"
+                BorderBrush="#232d3f"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="6">
+            <Grid>
+                <ListBox x:Name="LstCarrito"
+                         Background="Transparent"
+                         Foreground="#f8fafc"
+                         BorderThickness="0"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+
+                <TextBlock x:Name="TxtCarritoVacio"
+                           Text="Tu carrito está vacío. Añade juegos desde la Tienda por clic o por voz."
+                           Foreground="#7e8c9f"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="Collapsed"/>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2"
+                Background="#172030"
+                BorderBrush="#26354d"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,10"
+                Margin="0,12,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="TxtResumenArticulos"
+                           Grid.Column="0"
+                           Text="0 juegos"
+                           Foreground="#9fb0c0"
+                           FontSize="13"
+                           VerticalAlignment="Center"/>
+
+                <TextBlock x:Name="TxtTotalCarrito"
+                           Grid.Column="1"
+                           Text="Total: 0,00 €"
+                           Foreground="#34d399"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+            <Button x:Name="BtnComprarCarrito"
+                    Content="💳 Comprar"
+                    Click="ComprarCarrito_Click"
+                    Style="{StaticResource CarritoBuyButton}"
+                    Height="34"
+                    Margin="0,0,8,0"/>
+
+            <Button Content="Quitar"
+                    Click="QuitarSeleccionado_Click"
+                    Style="{StaticResource CarritoPillButton}"
+                    Height="34"
+                    Margin="0,0,8,0"/>
+
+            <Button Content="Vaciar"
+                    Click="VaciarCarrito_Click"
+                    Style="{StaticResource CarritoPillButton}"
+                    Height="34"
+                    Margin="0,0,8,0"/>
+
+            <Button Content="Cerrar"
+                    Width="92"
+                    Height="34"
+                    Click="Cerrar_Click"
+                    Style="{StaticResource CarritoPillButton}"/>
+        </StackPanel>
+    </Grid>
+</Window>

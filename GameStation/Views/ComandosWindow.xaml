@@ -1,0 +1,143 @@
+﻿<Window x:Class="GameStation.Views.ComandosWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Comandos de Voz — GameStation"
+        Width="410"
+        Height="680"
+        MinWidth="350"
+        MinHeight="460"
+        WindowStartupLocation="Manual"
+        Background="#12161f"
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <Style x:Key="GrupoComandoCard" TargetType="Border">
+            <Setter Property="Background" Value="#171d29"/>
+            <Setter Property="BorderBrush" Value="#243044"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+
+        <Style x:Key="CerrarComandosBtn" TargetType="Button">
+            <Setter Property="Background" Value="#1d2636"/>
+            <Setter Property="Foreground" Value="#e2e8f0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderBrush" Value="#2d3b52"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#263348"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#66c0f4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="RaizComandos" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <TranslateTransform x:Name="TransicionComandos" X="0" Y="8"/>
+        </Grid.RenderTransform>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="46"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="54"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#131822" BorderBrush="#212938" BorderThickness="0,0,0,1" Padding="14,0">
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="🎙 COMANDOS DE VOZ"
+                           FontSize="14"
+                           FontWeight="Black"
+                           Foreground="#66c0f4"/>
+                <TextBlock Grid.Column="1"
+                           Text="Esc para cerrar"
+                           FontSize="11"
+                           Foreground="#7e8c9f"/>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Background="#12161f" Padding="14">
+            <StackPanel>
+                <Border Style="{StaticResource GrupoComandoCard}">
+                    <StackPanel>
+                        <TextBlock Text="NAVEGACIÓN" FontSize="11" FontWeight="Bold" Foreground="#66c0f4" Margin="0,0,0,6"/>
+                        <TextBlock Text="• tienda, biblioteca, comunidad, soporte, perfil" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• volver" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource GrupoComandoCard}">
+                    <StackPanel>
+                        <TextBlock Text="CARRITO Y COMPRA" FontSize="11" FontWeight="Bold" Foreground="#34d399" Margin="0,0,0,6"/>
+                        <TextBlock Text="• ver carrito / abrir carrito / cerrar carrito" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• quitar juego / quitar seleccionado / vaciar carrito" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• bajar carrito / subir carrito" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• ir al inicio carrito / ir al final carrito / ir al inicio / ir al final" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• comprar carrito / comprar" Foreground="#34d399" FontWeight="SemiBold" FontSize="12" Margin="0,2"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource GrupoComandoCard}">
+                    <StackPanel>
+                        <TextBlock Text="TIENDA" FontSize="11" FontWeight="Bold" Foreground="#66c0f4" Margin="0,0,0,6"/>
+                        <TextBlock Text="• anadir al carrito / anadir primero" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• anadir siguiente / anadir anterior" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource GrupoComandoCard}">
+                    <StackPanel>
+                        <TextBlock Text="BIBLIOTECA Y JUEGOS" FontSize="11" FontWeight="Bold" Foreground="#66c0f4" Margin="0,0,0,6"/>
+                        <TextBlock Text="• seleccionar juego / seleccionar primero" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• seleccionar siguiente / seleccionar anterior" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• siguiente juego / anterior juego" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• abrir juego / confirmar seleccion / jugar" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• buscar / dictar busqueda / limpiar busqueda" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource GrupoComandoCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="SUBSECCIONES, MICRO Y SESIÓN" FontSize="11" FontWeight="Bold" Foreground="#66c0f4" Margin="0,0,0,6"/>
+                        <TextBlock Text="• mi cuenta, foros, amigos, ayuda, contactar" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• activar micro / desactivar micro" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• ver comandos / mostrar comandos / comandos" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                        <TextBlock Text="• cerrar sesion / salir" Foreground="#e2e8f0" FontSize="12" Margin="0,2"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="#131822" BorderBrush="#212938" BorderThickness="0,1,0,0" Padding="14,0">
+            <Button Content="Cerrar"
+                    Width="104"
+                    Height="32"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Click="Cerrar_Click"
+                    Style="{StaticResource CerrarComandosBtn}"/>
+        </Border>
+    </Grid>
+</Window>

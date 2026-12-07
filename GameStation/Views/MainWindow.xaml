@@ -1,0 +1,645 @@
+﻿<Window x:Class="GameStation.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:comp="clr-namespace:GameStation.Componentes;assembly=GameStation.Componentes"
+        Title="GameStation"
+        Width="1180"
+        Height="760"
+        MinWidth="960"
+        MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="#12161f"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+        <Style x:Key="NavTabButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#9fb0c0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1d2534"/>
+                                <Setter Property="Foreground" Value="#ffffff"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#243044"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ActionPillButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1d2636"/>
+            <Setter Property="Foreground" Value="#d7e3ee"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="BorderBrush" Value="#2d3b52"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#263348"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#66c0f4"/>
+                                <Setter Property="Foreground" Value="#ffffff"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#182130"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AccentPillButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1b6ca8"/>
+            <Setter Property="Foreground" Value="#ffffff"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="BorderBrush" Value="#3898e0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2382c9"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#66c0f4"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#155585"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BibliotecaSidebarItemStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#c6d4df"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#212a3a"/>
+                                <Setter Property="Foreground" Value="#ffffff"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SteamGridCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="#1a2433"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="BorderBrush" Value="#27364c"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="1" ScaleY="1"/>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="#66c0f4"/>
+                    <Setter Property="RenderTransform">
+                        <Setter.Value>
+                            <ScaleTransform ScaleX="1.03" ScaleY="1.03"/>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="40"/>
+        </Grid.RowDefinitions>
+
+        <!-- BARRA SUPERIOR -->
+        <Border Grid.Row="0" Background="#131822" BorderBrush="#212938" BorderThickness="0,0,0,1" Padding="16,0">
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="⚡ GAMESTATION"
+                               Foreground="#66c0f4"
+                               FontSize="14"
+                               FontWeight="Black"
+                               VerticalAlignment="Center"
+                               Margin="0,0,22,0"/>
+
+                    <Button x:Name="BtnNavTienda"
+                            Content="TIENDA"
+                            Click="Tienda_Click"
+                            Style="{StaticResource NavTabButtonStyle}"
+                            Margin="0,0,6,0"/>
+
+                    <Button x:Name="BtnNavBiblioteca"
+                            Content="BIBLIOTECA"
+                            Click="Biblioteca_Click"
+                            Style="{StaticResource NavTabButtonStyle}"
+                            Foreground="#66c0f4"
+                            Margin="0,0,6,0"/>
+
+                    <Button x:Name="BtnNavComunidad"
+                            Content="COMUNIDAD"
+                            Click="Comunidad_Click"
+                            Style="{StaticResource NavTabButtonStyle}"
+                            Margin="0,0,6,0"/>
+
+                    <Button x:Name="BtnNavSoporte"
+                            Content="SOPORTE"
+                            Click="Soporte_Click"
+                            Style="{StaticResource NavTabButtonStyle}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnAbrirCarrito"
+                            Content="🛒 Carrito (0) — 0,00 €"
+                            Click="AbrirCarrito_Click"
+                            Style="{StaticResource AccentPillButtonStyle}"
+                            Height="32"
+                            Margin="0,0,10,0"/>
+
+                    <Button x:Name="BtnPerfil"
+                            Content="👤 Usuario"
+                            Click="Perfil_Click"
+                            Style="{StaticResource ActionPillButtonStyle}"
+                            Height="32"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <Grid Grid.Row="1" x:Name="Contenido" Background="#171c26">
+
+            <!-- 1. BIBLIOTECA -->
+            <Grid x:Name="Biblioteca" Visibility="Visible" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="TransicionBiblioteca" X="0" Y="0"/>
+                </Grid.RenderTransform>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="248"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="#141821" BorderBrush="#212938" BorderThickness="0,0,1,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="12,14">
+                            <Border Background="#1c2331"
+                                    CornerRadius="6"
+                                    Height="32"
+                                    Margin="0,0,0,12"
+                                    Padding="8,0"
+                                    BorderBrush="#2a3548"
+                                    BorderThickness="1">
+                                <Grid VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBox x:Name="TxtBuscarJuego"
+                                             Grid.Column="0"
+                                             TextChanged="TxtBuscarJuego_TextChanged"
+                                             Background="Transparent"
+                                             Foreground="#f1f5f9"
+                                             BorderThickness="0"
+                                             FontSize="12"
+                                             VerticalContentAlignment="Center"/>
+
+                                    <TextBlock Grid.Column="0"
+                                               Text="🔍  Buscar juego..."
+                                               Foreground="#6b778a"
+                                               FontSize="12"
+                                               IsHitTestVisible="False"
+                                               VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=TxtBuscarJuego}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+
+                                    <Button x:Name="BtnDictarBusqueda"
+                                            Grid.Column="1"
+                                            Content="🎙"
+                                            ToolTip="Dictar búsqueda por voz"
+                                            Click="DictarBusqueda_Click"
+                                            Background="Transparent"
+                                            Foreground="#66c0f4"
+                                            BorderThickness="0"
+                                            FontSize="12"
+                                            Padding="4,0"
+                                            Cursor="Hand"/>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock x:Name="TxtEtiquetaBiblioteca"
+                                       Text="▾ TU BIBLIOTECA (0)"
+                                       FontSize="10"
+                                       FontWeight="Bold"
+                                       Foreground="#7e8c9f"
+                                       Margin="4,4,4,8"/>
+
+                            <StackPanel x:Name="ListaBibliotecaUsuario"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <Grid Grid.Column="1" Background="#171c26">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="44"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Background="#141923" BorderBrush="#212938" BorderThickness="0,0,0,1" Padding="16,0">
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="TxtContadorJuegos"
+                                       Grid.Column="0"
+                                       Text="Todos los juegos (0)"
+                                       Foreground="#94a3b8"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"/>
+
+                            <Border Grid.Column="1"
+                                    Background="#1b2434"
+                                    BorderBrush="#2b3a52"
+                                    BorderThickness="1"
+                                    CornerRadius="5"
+                                    Padding="10,4">
+                                <TextBlock x:Name="TxtJuegoSeleccionado"
+                                           Text="Seleccionado: ninguno"
+                                           Foreground="#66c0f4"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer x:Name="PanelListaJuegos"
+                                  Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  Padding="12"
+                                  Visibility="Visible">
+                        <WrapPanel x:Name="PanelBibliotecaUsuario"
+                                   Orientation="Horizontal"
+                                   HorizontalAlignment="Left"/>
+                    </ScrollViewer>
+
+                    <ScrollViewer x:Name="PanelDetalleJuego"
+                                  Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  Padding="18"
+                                  Visibility="Collapsed"
+                                  RenderTransformOrigin="0.5,0.5">
+                        <ScrollViewer.RenderTransform>
+                            <ScaleTransform x:Name="TransicionDetalle" ScaleX="1" ScaleY="1"/>
+                        </ScrollViewer.RenderTransform>
+
+                        <StackPanel>
+                            <Button Content="← Volver a la Biblioteca"
+                                    Click="VolverBiblioteca_Click"
+                                    Style="{StaticResource ActionPillButtonStyle}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,0,0,12"/>
+
+                            <Border Height="320" CornerRadius="8" ClipToBounds="True" Background="#1a2636" BorderBrush="#293950" BorderThickness="1">
+                                <Grid>
+                                    <Image Source="{Binding Source, ElementName=ImgBannerJuego}"
+                                           Stretch="UniformToFill"
+                                           Opacity="0.4"
+                                           RenderOptions.BitmapScalingMode="HighQuality">
+                                        <Image.Effect>
+                                            <BlurEffect Radius="24"/>
+                                        </Image.Effect>
+                                    </Image>
+
+                                    <Image x:Name="ImgBannerJuego"
+                                           Stretch="Uniform"
+                                           Opacity="0.98"
+                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                                    <Border VerticalAlignment="Bottom" Padding="22,30,22,18">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#0012161f" Offset="0"/>
+                                                <GradientStop Color="#E612161f" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <TextBlock x:Name="TxtTituloJuegoDetalle"
+                                                   Text="TITULO"
+                                                   FontSize="28"
+                                                   FontWeight="Black"
+                                                   Foreground="#ffffff"
+                                                   HorizontalAlignment="Left"/>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <Border Background="#131822"
+                                    BorderBrush="#212938"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Margin="0,12,0,0"
+                                    Padding="16">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0"
+                                            Content="▶ JUGAR"
+                                            Width="130"
+                                            Height="38"
+                                            Click="EjecutarJuegoDetalle_Click"
+                                            Style="{StaticResource AccentPillButtonStyle}"/>
+                                    <TextBlock Grid.Column="1"
+                                               Text="● Listo para jugar en tu biblioteca"
+                                               Foreground="#94a3b8"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               Margin="16,0,0,0"/>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+
+            <!-- 2. TIENDA -->
+            <ScrollViewer x:Name="Tienda"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          Padding="18"
+                          RenderTransformOrigin="0.5,0.5">
+                <ScrollViewer.RenderTransform>
+                    <TranslateTransform x:Name="TransicionTienda" X="0" Y="0"/>
+                </ScrollViewer.RenderTransform>
+
+                <StackPanel>
+                    <Border Background="#141923"
+                            BorderBrush="#212938"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,12"
+                            Margin="0,0,0,16">
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="Tienda Destacada"
+                                           FontSize="20"
+                                           FontWeight="Bold"
+                                           Foreground="#ffffff"/>
+                                <TextBlock x:Name="TxtJuegoTiendaSeleccionado"
+                                           Text="Seleccionado: ninguno"
+                                           Foreground="#66c0f4"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Margin="0,3,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnAnadirSeleccionadoTienda"
+                                        Content="+ Añadir seleccionado"
+                                        Click="AnadirSeleccionadoTienda_Click"
+                                        Style="{StaticResource AccentPillButtonStyle}"
+                                        Height="34"
+                                        Margin="0,0,8,0"/>
+
+                                <Button x:Name="BtnAnadirPrimeroTienda"
+                                        Content="Añadir primero"
+                                        Click="AnadirPrimeroTienda_Click"
+                                        Style="{StaticResource ActionPillButtonStyle}"
+                                        Height="34"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <WrapPanel x:Name="PanelTarjetasJuegos"
+                               Orientation="Horizontal"
+                               HorizontalAlignment="Left"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 3. COMUNIDAD -->
+            <StackPanel x:Name="Comunidad" Visibility="Collapsed" Margin="24" RenderTransformOrigin="0.5,0.5">
+                <StackPanel.RenderTransform>
+                    <TranslateTransform x:Name="TransicionComunidad" X="0" Y="0"/>
+                </StackPanel.RenderTransform>
+
+                <TextBlock Text="Comunidad" FontSize="22" FontWeight="Bold" Foreground="#ffffff" Margin="0,0,0,6"/>
+                <TextBlock Text="Conecta con otros jugadores y explora los debates de GameStation." Foreground="#8f9ca8" FontSize="12" Margin="0,0,0,18"/>
+
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="💬 Foros de Discusión"
+                            Width="210"
+                            Height="40"
+                            Click="Foro_Click"
+                            Style="{StaticResource AccentPillButtonStyle}"
+                            Margin="0,0,12,0"/>
+                    <Button Content="👥 Lista de Amigos"
+                            Width="200"
+                            Height="40"
+                            Click="Amigos_Click"
+                            Style="{StaticResource ActionPillButtonStyle}"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 4. SOPORTE -->
+            <StackPanel x:Name="Soporte" Visibility="Collapsed" Margin="24" RenderTransformOrigin="0.5,0.5">
+                <StackPanel.RenderTransform>
+                    <TranslateTransform x:Name="TransicionSoporte" X="0" Y="0"/>
+                </StackPanel.RenderTransform>
+
+                <TextBlock Text="Centro de Asistencia" FontSize="22" FontWeight="Bold" Foreground="#ffffff" Margin="0,0,0,6"/>
+                <TextBlock Text="Resuelve dudas frecuentes o ponte en contacto con nuestro equipo." Foreground="#8f9ca8" FontSize="12" Margin="0,0,0,18"/>
+
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="❓ Preguntas Frecuentes"
+                            Width="210"
+                            Height="40"
+                            Click="Ayuda_Click"
+                            Style="{StaticResource AccentPillButtonStyle}"
+                            Margin="0,0,12,0"/>
+                    <Button Content="✉ Contactar con Soporte"
+                            Width="220"
+                            Height="40"
+                            Click="Contactar_Click"
+                            Style="{StaticResource ActionPillButtonStyle}"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 5. PERFIL -->
+            <StackPanel x:Name="Perfil" Visibility="Collapsed" Margin="24" RenderTransformOrigin="0.5,0.5">
+                <StackPanel.RenderTransform>
+                    <TranslateTransform x:Name="TransicionPerfil" X="0" Y="0"/>
+                </StackPanel.RenderTransform>
+
+                <TextBlock Text="Configuración de Perfil" FontSize="22" FontWeight="Bold" Foreground="#ffffff" Margin="0,0,0,6"/>
+                <TextBlock Text="Gestiona tu cuenta, tu sesión activa o cierra la aplicación." Foreground="#8f9ca8" FontSize="12" Margin="0,0,0,18"/>
+
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="👤 Detalles de Cuenta"
+                            Width="200"
+                            Height="40"
+                            Click="MiCuenta_Click"
+                            Style="{StaticResource AccentPillButtonStyle}"
+                            Margin="0,0,10,0"/>
+
+                    <Button Content="Cerrar Sesión"
+                            Width="170"
+                            Height="40"
+                            Click="CerrarSesion_Click"
+                            Background="#b45309"
+                            Foreground="#ffffff"
+                            FontWeight="Bold"
+                            BorderBrush="#d97706"
+                            BorderThickness="1"
+                            Cursor="Hand"
+                            Margin="0,0,10,0"/>
+
+                    <Button Content="Salir de GameStation"
+                            Width="190"
+                            Height="40"
+                            Click="Salir_Click"
+                            Background="#991b1b"
+                            Foreground="#ffffff"
+                            FontWeight="Bold"
+                            BorderBrush="#dc2626"
+                            BorderThickness="1"
+                            Cursor="Hand"/>
+                </StackPanel>
+            </StackPanel>
+
+        </Grid>
+
+        <!-- BARRA INFERIOR DE ESTADO DE MICROFONO Y COMANDOS -->
+        <Border Grid.Row="2" Background="#11151d" BorderBrush="#212938" BorderThickness="0,1,0,0" Padding="14,0">
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border x:Name="BadgeMicrofono"
+                        Grid.Column="0"
+                        Background="#1a2230"
+                        BorderBrush="#2d3b52"
+                        BorderThickness="1"
+                        CornerRadius="5"
+                        Padding="9,3"
+                        Margin="0,0,8,0">
+                    <TextBlock x:Name="TxtEstadoMicrofono"
+                               Text="🔇 Micrófono inactivo"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               Foreground="#94a3b8"/>
+                </Border>
+
+                <Button x:Name="BtnAlternarMicrofono"
+                        Grid.Column="1"
+                        Content="Pausar / Activar Mic"
+                        Click="AlternarMicrofono_Click"
+                        Style="{StaticResource ActionPillButtonStyle}"
+                        FontSize="11"
+                        Padding="9,3"
+                        Margin="0,0,8,0"/>
+
+                <Button x:Name="BtnVerComandos"
+                        Grid.Column="2"
+                        Content="Ver comandos"
+                        Click="VerComandos_Click"
+                        Style="{StaticResource ActionPillButtonStyle}"
+                        FontSize="11"
+                        Padding="9,3"
+                        Margin="0,0,12,0"/>
+
+                <TextBlock x:Name="TxtDiagnosticoVoz"
+                           Grid.Column="3"
+                           Text="Asistente de voz listo."
+                           Foreground="#c6d4df"
+                           FontSize="11"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
