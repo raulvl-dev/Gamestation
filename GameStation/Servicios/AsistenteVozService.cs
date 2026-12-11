@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Speech.Recognition;
 using System.Speech.Synthesis;
+using System.Threading.Tasks;
 
 namespace GameStation.Servicios
 {
@@ -19,6 +20,22 @@ namespace GameStation.Servicios
             EstadoMicrofono = estadoMicrofono;
             MensajeDiagnostico = mensajeDiagnostico;
             ComandoExitoso = comandoExitoso;
+        }
+    }
+
+    public sealed class RespuestaVozEventArgs : EventArgs
+    {
+        public string Comando { get; }
+        public string Mensaje { get; }
+        public bool? Exito { get; }
+        public DateTime FechaHora { get; }
+
+        public RespuestaVozEventArgs(string comando, string mensaje, bool? exito = null)
+        {
+            Comando = comando;
+            Mensaje = mensaje;
+            Exito = exito;
+            FechaHora = DateTime.Now;
         }
     }
 
@@ -48,6 +65,8 @@ namespace GameStation.Servicios
         private readonly SpeechSynthesizer _tts = new();
         private Grammar? _gTitulos;
         private string _firmaTitulos = string.Empty;
+        private string? _errorInicializacion;
+        private bool _disposed;
 
         public bool MicrofonoActivo { get; private set; }
         public bool ModoDictadoActivo { get; private set; }
@@ -56,9 +75,12 @@ namespace GameStation.Servicios
         public event Action<string>? ComandoReconocido;
         public event Action<string>? TextoDictadoReconocido;
         public event Action<EstadoVozEventArgs>? EstadoActualizado;
+        public event Action<RespuestaVozEventArgs>? RespuestaGenerada;
 
         public AsistenteVozService()
         {
+            ConfigurarSintetizador();
+
             try
             {
                 _rec = new SpeechRecognitionEngine();
@@ -85,8 +107,27 @@ namespace GameStation.Servicios
             catch (Exception ex)
             {
                 _rec = null;
+                _errorInicializacion = ex.Message;
                 EstadoMicrofono = "Micrófono no disponible";
                 Notificar($"Error al iniciar voz: {ex.Message}", false);
+            }
+        }
+
+        private void ConfigurarSintetizador()
+        {
+            try
+            {
+                _tts.SetOutputToDefaultAudioDevice();
+                var vozEs = _tts.GetInstalledVoices()
+                    .FirstOrDefault(v => v.Enabled &&
+                                         v.VoiceInfo.Culture.TwoLetterISOLanguageName.Equals("es", StringComparison.OrdinalIgnoreCase));
+                if (vozEs != null)
+                {
+                    _tts.SelectVoice(vozEs.VoiceInfo.Name);
+                }
+            }
+            catch
+            {
             }
         }
 
@@ -127,13 +168,19 @@ namespace GameStation.Servicios
             }
         }
 
-        public void IniciarEscucha()
+        public void IniciarEscucha(bool notificar = true)
         {
             if (_rec == null)
             {
                 MicrofonoActivo = false;
                 EstadoMicrofono = "Micrófono inactivo";
-                Notificar("Sin dispositivo o motor de micrófono.", false);
+                if (notificar)
+                {
+                    string mensaje = string.IsNullOrWhiteSpace(_errorInicializacion)
+                        ? "No hay ningún dispositivo o motor de micrófono disponible."
+                        : $"Micrófono no disponible: {_errorInicializacion}";
+                    Responder("microfono", mensaje, false);
+                }
                 return;
             }
 
@@ -142,17 +189,23 @@ namespace GameStation.Servicios
                 _rec.RecognizeAsync(RecognizeMode.Multiple);
                 MicrofonoActivo = true;
                 EstadoMicrofono = ModoDictadoActivo ? "Micrófono activo (dictando búsqueda)" : "Micrófono activo (escuchando)";
-                Notificar("Escuchando comandos de voz.", null);
+                if (notificar)
+                {
+                    Responder("microfono", "Asistente de voz activo. Escuchando comandos.", null);
+                }
             }
             catch (Exception ex)
             {
                 MicrofonoActivo = false;
                 EstadoMicrofono = "Error de micrófono";
-                Notificar($"Error al escuchar: {ex.Message}", false);
+                if (notificar)
+                {
+                    Responder("microfono", $"Error al iniciar la escucha: {ex.Message}", false);
+                }
             }
         }
 
-        public void DetenerEscucha()
+        public void DetenerEscucha(bool notificar = true)
         {
             try
             {
@@ -167,7 +220,10 @@ namespace GameStation.Servicios
                 MicrofonoActivo = false;
                 ModoDictadoActivo = false;
                 EstadoMicrofono = "Micrófono pausado";
-                Notificar("Escucha detenida.", null);
+                if (notificar)
+                {
+                    Responder("microfono", "Escucha detenida.", null);
+                }
             }
         }
 
@@ -175,13 +231,13 @@ namespace GameStation.Servicios
         {
             if (_rec == null || _gComandos == null)
             {
-                Notificar("Dictado no disponible.", false);
+                Responder("dictar busqueda", "El dictado por voz no está disponible.", false);
                 return false;
             }
 
             if (_gDictado == null && _gTitulos == null)
             {
-                Notificar("Sin dictado libre ni títulos cargados.", false);
+                Responder("dictar busqueda", "No hay dictado libre ni títulos cargados.", false);
                 return false;
             }
 
@@ -196,13 +252,13 @@ namespace GameStation.Servicios
                     EstadoMicrofono = "Micrófono activo (dictando búsqueda)";
                 }
 
-                Notificar("Habla ahora: di el nombre del juego que quieres buscar.", null);
+                Responder("dictar busqueda", "Te escucho, di el nombre del juego que quieres buscar.", null);
                 return true;
             }
             catch (Exception ex)
             {
                 DesactivarModoDictadoBusqueda();
-                Notificar($"Error al activar dictado: {ex.Message}", false);
+                Responder("dictar busqueda", $"Error al activar el dictado: {ex.Message}", false);
                 return false;
             }
         }
@@ -227,10 +283,70 @@ namespace GameStation.Servicios
         }
 
         public void InformarResultadoComando(string comando, bool exito, string motivo)
-            => Notificar($"{(exito ? "Comando OK" : "Comando NO ejecutado")} [\"{comando}\"]: {motivo}", exito);
+            => Responder(comando, motivo, exito);
+
+        public void Responder(string comando, string mensaje, bool? exito = null)
+        {
+            if (string.IsNullOrWhiteSpace(mensaje))
+            {
+                return;
+            }
+
+            EmitirRespuestaVisual(comando, mensaje, exito);
+            Hablar(mensaje);
+        }
+
+        public async Task ResponderYEsperarAsync(string comando, string mensaje, bool? exito = null, int timeoutMs = 2500)
+        {
+            if (string.IsNullOrWhiteSpace(mensaje))
+            {
+                return;
+            }
+
+            EmitirRespuestaVisual(comando, mensaje, exito);
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            try
+            {
+                var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var prompt = new Prompt(mensaje);
+
+                void OnSpeakCompleted(object? sender, SpeakCompletedEventArgs e)
+                {
+                    if (ReferenceEquals(e.Prompt, prompt))
+                    {
+                        tcs.TrySetResult(true);
+                    }
+                }
+
+                _tts.SpeakCompleted += OnSpeakCompleted;
+                try
+                {
+                    _tts.SpeakAsyncCancelAll();
+                    _tts.SpeakAsync(prompt);
+                    await Task.WhenAny(tcs.Task, Task.Delay(timeoutMs));
+                }
+                finally
+                {
+                    _tts.SpeakCompleted -= OnSpeakCompleted;
+                }
+            }
+            catch
+            {
+            }
+        }
 
         public void Hablar(string mensaje)
         {
+            if (_disposed || string.IsNullOrWhiteSpace(mensaje))
+            {
+                return;
+            }
+
             try
             {
                 _tts.SpeakAsyncCancelAll();
@@ -241,11 +357,37 @@ namespace GameStation.Servicios
             }
         }
 
+        public void DetenerHabla()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            try
+            {
+                _tts.SpeakAsyncCancelAll();
+            }
+            catch
+            {
+            }
+        }
+
+        private void EmitirRespuestaVisual(string comando, string mensaje, bool? exito)
+        {
+            string textoBarra = string.IsNullOrWhiteSpace(comando)
+                ? $"🔊 {mensaje}"
+                : $"🔊 [\"{comando}\"] {mensaje}";
+
+            Notificar(textoBarra, exito);
+            RespuestaGenerada?.Invoke(new RespuestaVozEventArgs(comando, mensaje, exito));
+        }
+
         private void OnRecognized(object? sender, SpeechRecognizedEventArgs e)
         {
             if (e.Result == null)
             {
-                Notificar("Sin resultado de voz.", false);
+                Responder("voz", "No se ha detectado ningún resultado de voz.", false);
                 return;
             }
 
@@ -260,12 +402,11 @@ namespace GameStation.Servicios
                 float umbral = (_gTitulos != null && e.Result.Grammar == _gTitulos) ? 0.55f : 0.30f;
                 if (e.Result.Confidence < umbral || string.IsNullOrWhiteSpace(texto))
                 {
-                    Notificar($"No se entendió el dictado ({pct}%). Pulsa o di 'dictar busqueda' para intentarlo de nuevo.", false);
-                    Hablar("No te he entendido bien, inténtalo de nuevo");
+                    Responder("dictar busqueda", $"No te he entendido bien ({pct}% de confianza). Inténtalo de nuevo.", false);
                     return;
                 }
 
-                Notificar($"Buscado por voz: \"{texto}\" ({pct}%).", true);
+                DetenerHabla();
                 TextoDictadoReconocido?.Invoke(texto);
                 return;
             }
@@ -273,10 +414,11 @@ namespace GameStation.Servicios
             string comando = texto.ToLowerInvariant();
             if (e.Result.Confidence < 0.65f)
             {
-                Notificar($"Baja confianza en \"{comando}\" ({pct}%).", false);
+                Responder(comando, $"No te he entendido bien ({pct}% de confianza en {comando}). Inténtalo de nuevo.", false);
                 return;
             }
 
+            DetenerHabla();
             Notificar($"Reconocido \"{comando}\" ({pct}%).", null);
             ComandoReconocido?.Invoke(comando);
         }
@@ -286,12 +428,16 @@ namespace GameStation.Servicios
             if (ModoDictadoActivo)
             {
                 DesactivarModoDictadoBusqueda();
-                Notificar("No se entendió lo dictado; modo comandos restaurado.", false);
-                Hablar("No se ha reconocido la búsqueda");
+                Responder("dictar busqueda", "No se ha reconocido la búsqueda. Modo comandos restaurado.", false);
                 return;
             }
 
-            Notificar("Audio rechazado por la gramática.", false);
+            string textoParcial = e.Result?.Text?.Trim() ?? string.Empty;
+            string mensaje = string.IsNullOrWhiteSpace(textoParcial)
+                ? "Comando no reconocido. Inténtalo de nuevo."
+                : $"No he entendido \"{textoParcial}\". Inténtalo de nuevo.";
+
+            Responder("no reconocido", mensaje, false);
         }
 
         private void Notificar(string mensaje, bool? exito)
@@ -299,6 +445,13 @@ namespace GameStation.Servicios
 
         public void Dispose()
         {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+
             try
             {
                 _rec?.RecognizeAsyncCancel();

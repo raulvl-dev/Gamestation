@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using GameStation.Componentes;
 using GameStation.Data;
 using GameStation.Servicios;
@@ -25,6 +26,7 @@ namespace GameStation.Views
         private readonly DatabaseHelper _db = new DatabaseHelper();
         private readonly ObservableCollection<CarritoEventArgs> _carrito = new ObservableCollection<CarritoEventArgs>();
         private readonly CultureInfo _culturaEs = new CultureInfo("es-ES");
+        private readonly DispatcherTimer _timerRespuestaVoz;
 
         private AsistenteVozService? _voz;
         private CarritoWindow? _carritoWin;
@@ -32,6 +34,7 @@ namespace GameStation.Views
         private Juego? _juegoBibliotecaSeleccionado;
         private Juego? _juegoDetalleActual;
         private int _indiceTiendaSeleccionado = -1;
+        private int _secuenciaRespuestaVoz;
         private bool _cerrandoSesion;
         private bool _cargandoCarritoDesdeBd;
 
@@ -42,6 +45,12 @@ namespace GameStation.Views
             InitializeComponent();
             usuarioActual = nombreUsuario;
             BtnPerfil.Content = $"👤 {usuarioActual}";
+
+            _timerRespuestaVoz = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(5)
+            };
+            _timerRespuestaVoz.Tick += TimerRespuestaVoz_Tick;
 
             _carrito.CollectionChanged += async (_, _) =>
             {
@@ -210,8 +219,15 @@ namespace GameStation.Views
             }
             catch (Exception ex)
             {
-                TxtDiagnosticoVoz.Text = $"Error al guardar carrito: {ex.Message}";
-                TxtDiagnosticoVoz.Foreground = (Brush)new BrushConverter().ConvertFrom("#f87171")!;
+                if (_voz != null)
+                {
+                    _voz.Responder("carrito", $"Error al guardar el carrito: {ex.Message}", false);
+                }
+                else
+                {
+                    TxtDiagnosticoVoz.Text = $"Error al guardar carrito: {ex.Message}";
+                    TxtDiagnosticoVoz.Foreground = (Brush)new BrushConverter().ConvertFrom("#f87171")!;
+                }
             }
         }
 
@@ -237,12 +253,18 @@ namespace GameStation.Views
         {
             if (_carrito.Count == 0)
             {
+                _voz?.Responder("comprar", "El carrito está vacío.", false);
                 return false;
             }
 
             List<string> yaComprados = await ObtenerJuegosYaEnBibliotecaDelCarritoAsync();
             if (yaComprados.Count > 0)
             {
+                _voz?.Responder(
+                    "comprar",
+                    $"No se puede completar la compra. Ya tienes en tu biblioteca: {string.Join(", ", yaComprados)}.",
+                    false);
+                await Dispatcher.Yield(DispatcherPriority.Render);
                 MessageBox.Show(
                     $"No se puede completar la compra porque ya tienes en tu biblioteca:\n• {string.Join("\n• ", yaComprados)}\n\nQuítalos del carrito para poder comprar el resto.",
                     "Juego ya en la biblioteca",
@@ -260,6 +282,7 @@ namespace GameStation.Views
 
             if (confirmacion != MessageBoxResult.Yes)
             {
+                _voz?.Responder("comprar", "Compra cancelada.", false);
                 return false;
             }
 
@@ -269,9 +292,22 @@ namespace GameStation.Views
             }
             catch (InvalidOperationException ex)
             {
+                _voz?.Responder("comprar", ex.Message, false);
+                await Dispatcher.Yield(DispatcherPriority.Render);
                 MessageBox.Show(
                     ex.Message,
                     "Juego ya en la biblioteca",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                _voz?.Responder("comprar", $"No se ha podido completar la compra: {ex.Message}", false);
+                await Dispatcher.Yield(DispatcherPriority.Render);
+                MessageBox.Show(
+                    $"No se ha podido completar la compra:\n{ex.Message}",
+                    "GameStation",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
                 return false;
@@ -290,6 +326,12 @@ namespace GameStation.Views
             await CargarBibliotecaUsuarioAsync();
             SincronizarTitulosConocidosVoz();
 
+            _voz?.Responder(
+                "comprar",
+                $"Compra realizada. Los juegos ya están disponibles en la biblioteca de {usuarioActual}.",
+                true);
+            await Dispatcher.Yield(DispatcherPriority.Render);
+
             MessageBox.Show(
                 $"Compra realizada. Los juegos ya están disponibles en la biblioteca de {usuarioActual}.",
                 "GameStation",
@@ -303,8 +345,7 @@ namespace GameStation.Views
         {
             if (_carrito.Count == 0)
             {
-                _voz?.InformarResultadoComando(comando, false, "El carrito está vacío.");
-                _voz?.Hablar("No hay juegos en el carrito para comprar");
+                _voz?.Responder(comando, "No hay juegos en el carrito para comprar.", false);
                 return;
             }
 
@@ -314,11 +355,10 @@ namespace GameStation.Views
                 if (yaComprados.Count > 0)
                 {
                     string listaDuplicados = string.Join(", ", yaComprados);
-                    _voz?.InformarResultadoComando(
+                    _voz?.Responder(
                         comando,
-                        false,
-                        $"Compra bloqueada: ya tienes en tu biblioteca {listaDuplicados}.");
-                    _voz?.Hablar($"No se puede comprar. Ya tienes en tu biblioteca {listaDuplicados}");
+                        $"No se puede comprar. Ya tienes en tu biblioteca: {listaDuplicados}.",
+                        false);
                     return;
                 }
 
@@ -340,21 +380,18 @@ namespace GameStation.Views
                 await CargarBibliotecaUsuarioAsync();
                 SincronizarTitulosConocidosVoz();
 
-                _voz?.InformarResultadoComando(
+                _voz?.Responder(
                     comando,
-                    true,
-                    $"Comprados {cantidad} {(cantidad == 1 ? "juego" : "juegos")} ({total.ToString("0.00", _culturaEs)} €) para {usuarioActual}.");
-                _voz?.Hablar($"Compra completada. Se han añadido {cantidad} {(cantidad == 1 ? "juego" : "juegos")} a tu biblioteca");
+                    $"Compra completada. Se han añadido {cantidad} {(cantidad == 1 ? "juego" : "juegos")} por {total.ToString("0.00", _culturaEs)} € a la biblioteca de {usuarioActual}.",
+                    true);
             }
             catch (InvalidOperationException ex)
             {
-                _voz?.InformarResultadoComando(comando, false, ex.Message);
-                _voz?.Hablar(ex.Message);
+                _voz?.Responder(comando, ex.Message, false);
             }
             catch (Exception ex)
             {
-                _voz?.InformarResultadoComando(comando, false, $"Error al comprar: {ex.Message}");
-                _voz?.Hablar("No se ha podido completar la compra");
+                _voz?.Responder(comando, $"No se ha podido completar la compra: {ex.Message}", false);
             }
         }
 
@@ -550,6 +587,8 @@ namespace GameStation.Views
                         e.MicrofonoActivo ? "#122923" : "#1a2230")!;
                     BadgeMicrofono.BorderBrush = (Brush)new BrushConverter().ConvertFrom(
                         e.MicrofonoActivo ? "#10b981" : "#2d3b52")!;
+                    IndicadorMicrofono.Fill = (Brush)new BrushConverter().ConvertFrom(
+                        e.MicrofonoActivo ? "#34d399" : "#64748b")!;
                     TxtEstadoMicrofono.Foreground = (Brush)new BrushConverter().ConvertFrom(
                         e.MicrofonoActivo ? "#34d399" : "#94a3b8")!;
 
@@ -563,6 +602,11 @@ namespace GameStation.Views
                 });
             };
 
+            _voz.RespuestaGenerada += respuesta =>
+            {
+                Dispatcher.Invoke(() => MostrarRespuestaVozEnPantalla(respuesta));
+            };
+
             _voz.ComandoReconocido += comando =>
             {
                 Dispatcher.Invoke(() => _ = EjecutarComandoVozAsync(comando));
@@ -572,105 +616,185 @@ namespace GameStation.Views
             {
                 Dispatcher.Invoke(() =>
                 {
-                    CambiarSeccion(Biblioteca, BtnNavBiblioteca);
-                    PanelDetalleJuego.Visibility = Visibility.Collapsed;
-                    PanelListaJuegos.Visibility = Visibility.Visible;
-                    TxtBuscarJuego.Text = textoDictado;
-                    TxtBuscarJuego.Focus();
-                    TxtBuscarJuego.CaretIndex = TxtBuscarJuego.Text.Length;
+                    try
+                    {
+                        CambiarSeccion(Biblioteca, BtnNavBiblioteca);
+                        PanelDetalleJuego.Visibility = Visibility.Collapsed;
+                        PanelListaJuegos.Visibility = Visibility.Visible;
+                        TxtBuscarJuego.Text = textoDictado;
+                        TxtBuscarJuego.Focus();
+                        TxtBuscarJuego.CaretIndex = TxtBuscarJuego.Text.Length;
 
-                    int coincidencias = _juegosBibliotecaUsuario.Count(j =>
-                        j.Titulo.Contains(textoDictado.Trim(), StringComparison.OrdinalIgnoreCase));
+                        int coincidencias = _juegosBibliotecaUsuario.Count(j =>
+                            j.Titulo.Contains(textoDictado.Trim(), StringComparison.OrdinalIgnoreCase));
 
-                    _voz?.InformarResultadoComando(
-                        "dictar busqueda",
-                        true,
-                        $"Buscado \"{textoDictado}\" ({coincidencias} {(coincidencias == 1 ? "coincidencia" : "coincidencias")}).");
-                    _voz?.Hablar($"Buscando {textoDictado}");
+                        string mensaje = coincidencias == 0
+                            ? $"Buscando {textoDictado}. No se encontraron coincidencias."
+                            : $"Buscando {textoDictado}. Se han encontrado {coincidencias} {(coincidencias == 1 ? "coincidencia" : "coincidencias")}.";
+
+                        _voz?.Responder("dictar busqueda", mensaje, coincidencias > 0);
+                    }
+                    catch (Exception ex)
+                    {
+                        _voz?.Responder("dictar busqueda", $"Error al buscar por voz: {ex.Message}", false);
+                    }
                 });
             };
 
             _voz.IniciarEscucha();
         }
 
+        private void MostrarRespuestaVozEnPantalla(RespuestaVozEventArgs respuesta)
+        {
+            if (string.IsNullOrWhiteSpace(respuesta.Mensaje))
+            {
+                return;
+            }
+
+            _secuenciaRespuestaVoz++;
+            _timerRespuestaVoz.Stop();
+
+            string colorAcento = respuesta.Exito switch
+            {
+                true => "#34d399",
+                false => "#f87171",
+                null => "#66c0f4"
+            };
+
+            string colorFondoIcono = respuesta.Exito switch
+            {
+                true => "#122923",
+                false => "#31181e",
+                null => "#1b2b40"
+            };
+
+            string icono = respuesta.Exito switch
+            {
+                true => "🔊",
+                false => "⚠",
+                null => "🎙"
+            };
+
+            var converter = new BrushConverter();
+            Brush pincelAcento = (Brush)converter.ConvertFrom(colorAcento)!;
+
+            PanelRespuestaVoz.BorderBrush = pincelAcento;
+            TxtTituloRespuestaVoz.Foreground = pincelAcento;
+            IconoRespuestaVozBg.Background = (Brush)converter.ConvertFrom(colorFondoIcono)!;
+            TxtIconoRespuestaVoz.Text = icono;
+            TxtMensajeRespuestaVoz.Text = respuesta.Mensaje;
+
+            if (!string.IsNullOrWhiteSpace(respuesta.Comando))
+            {
+                TxtComandoRespuestaVoz.Text = $"\"{respuesta.Comando}\"";
+                BadgeComandoEjecutado.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                BadgeComandoEjecutado.Visibility = Visibility.Collapsed;
+            }
+
+            PanelRespuestaVoz.BeginAnimation(UIElement.OpacityProperty, null);
+            TransicionRespuestaVoz.BeginAnimation(TranslateTransform.YProperty, null);
+            PanelRespuestaVoz.Visibility = Visibility.Visible;
+
+            AnimarEntradaElemento(PanelRespuestaVoz, TransicionRespuestaVoz, 0, 12);
+
+            if (_carritoWin is { IsLoaded: true })
+            {
+                _carritoWin.MostrarRespuestaVoz(respuesta.Comando, respuesta.Mensaje, respuesta.Exito);
+            }
+
+            _timerRespuestaVoz.Start();
+        }
+
+        private void TimerRespuestaVoz_Tick(object? sender, EventArgs e)
+        {
+            _timerRespuestaVoz.Stop();
+            int secuenciaActual = _secuenciaRespuestaVoz;
+
+            var animSalida = new DoubleAnimation(PanelRespuestaVoz.Opacity, 0.0, TimeSpan.FromMilliseconds(240))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+            };
+            animSalida.Completed += (_, _) =>
+            {
+                if (secuenciaActual == _secuenciaRespuestaVoz)
+                {
+                    PanelRespuestaVoz.Visibility = Visibility.Collapsed;
+                }
+            };
+            PanelRespuestaVoz.BeginAnimation(UIElement.OpacityProperty, animSalida);
+        }
+
         private async Task EjecutarComandoVozAsync(string comando)
         {
-            switch (comando)
+            try
             {
+                switch (comando)
+                {
                 case "tienda":
                     CambiarSeccion(Tienda, BtnNavTienda);
-                    _voz?.InformarResultadoComando(comando, true, "Sección Tienda abierta.");
-                    _voz?.Hablar("Abriendo la tienda");
+                    _voz?.Responder(comando, "Abriendo la tienda.", true);
                     break;
 
                 case "biblioteca":
                     CambiarSeccion(Biblioteca, BtnNavBiblioteca);
-                    _voz?.InformarResultadoComando(comando, true, "Sección Biblioteca abierta.");
-                    _voz?.Hablar("Mostrando la biblioteca");
+                    _voz?.Responder(comando, "Mostrando la biblioteca.", true);
                     break;
 
                 case "comunidad":
                     CambiarSeccion(Comunidad, BtnNavComunidad);
-                    _voz?.InformarResultadoComando(comando, true, "Sección Comunidad abierta.");
-                    _voz?.Hablar("Abriendo comunidad");
+                    _voz?.Responder(comando, "Abriendo comunidad.", true);
                     break;
 
                 case "soporte":
                     CambiarSeccion(Soporte, BtnNavSoporte);
-                    _voz?.InformarResultadoComando(comando, true, "Sección Soporte abierta.");
-                    _voz?.Hablar("Abriendo soporte");
+                    _voz?.Responder(comando, "Abriendo soporte.", true);
                     break;
 
                 case "perfil":
                     CambiarSeccion(Perfil, BtnPerfil);
-                    _voz?.InformarResultadoComando(comando, true, "Sección Perfil abierta.");
-                    _voz?.Hablar("Abriendo perfil");
+                    _voz?.Responder(comando, "Abriendo perfil.", true);
                     break;
 
                 case "volver":
                     if (_carritoWin is { IsLoaded: true })
                     {
                         _carritoWin.CerrarCarrito();
-                        _voz?.InformarResultadoComando(comando, true, "Ventana del carrito cerrada.");
-                        _voz?.Hablar("Cerrando carrito");
+                        _voz?.Responder(comando, "Cerrando el carrito.", true);
                     }
                     else if (PanelDetalleJuego.Visibility == Visibility.Visible)
                     {
                         VolverBiblioteca_Click(this, new RoutedEventArgs());
-                        _voz?.InformarResultadoComando(comando, true, "Has vuelto a la biblioteca.");
-                        _voz?.Hablar("Volviendo a la biblioteca");
+                        _voz?.Responder(comando, "Volviendo a la biblioteca.", true);
                     }
                     else if (Biblioteca.Visibility != Visibility.Visible)
                     {
                         CambiarSeccion(Biblioteca, BtnNavBiblioteca);
-                        _voz?.InformarResultadoComando(comando, true, "Has vuelto a la biblioteca.");
-                        _voz?.Hablar("Volviendo a la biblioteca");
+                        _voz?.Responder(comando, "Volviendo a la biblioteca.", true);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "Ya estás en la vista principal de la biblioteca.");
-                        _voz?.Hablar("Ya estás en la biblioteca");
+                        _voz?.Responder(comando, "Ya estás en la vista principal de la biblioteca.", false);
                     }
                     break;
 
                 case "ver carrito":
                 case "abrir carrito":
                     AbrirCarrito_Click(this, new RoutedEventArgs());
-                    _voz?.InformarResultadoComando(comando, true, "Carrito abierto.");
-                    _voz?.Hablar("Abriendo el carrito");
+                    _voz?.Responder(comando, "Abriendo el carrito.", true);
                     break;
 
                 case "cerrar carrito":
                     if (_carritoWin is { IsLoaded: true })
                     {
                         _carritoWin.CerrarCarrito();
-                        _voz?.InformarResultadoComando(comando, true, "Ventana del carrito cerrada.");
-                        _voz?.Hablar("Cerrando carrito");
+                        _voz?.Responder(comando, "Cerrando el carrito.", true);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "El carrito no está abierto.");
-                        _voz?.Hablar("El carrito no está abierto");
+                        _voz?.Responder(comando, "El carrito no está abierto.", false);
                     }
                     break;
 
@@ -678,8 +802,7 @@ namespace GameStation.Views
                 case "quitar seleccionado":
                     if (_carrito.Count == 0)
                     {
-                        _voz?.InformarResultadoComando(comando, false, "El carrito está vacío.");
-                        _voz?.Hablar("No hay juegos en el carrito");
+                        _voz?.Responder(comando, "No hay juegos en el carrito.", false);
                     }
                     else
                     {
@@ -687,16 +810,17 @@ namespace GameStation.Views
                             ? _carritoWin.QuitarJuego()
                             : _carrito.Remove(_carrito[0]);
                         ActualizarResumenCarrito();
-                        _voz?.InformarResultadoComando(comando, ok, ok ? "Juego quitado del carrito." : "No se pudo quitar el juego.");
-                        if (ok) _voz?.Hablar("Juego quitado del carrito");
+                        _voz?.Responder(
+                            comando,
+                            ok ? "Juego quitado del carrito." : "No se pudo quitar el juego del carrito.",
+                            ok);
                     }
                     break;
 
                 case "vaciar carrito":
                     if (_carrito.Count == 0)
                     {
-                        _voz?.InformarResultadoComando(comando, false, "El carrito ya está vacío.");
-                        _voz?.Hablar("El carrito ya está vacío");
+                        _voz?.Responder(comando, "El carrito ya está vacío.", false);
                     }
                     else
                     {
@@ -704,8 +828,10 @@ namespace GameStation.Views
                             ? _carritoWin.VaciarDesdeFuera()
                             : DejarCarritoVacio();
                         ActualizarResumenCarrito();
-                        _voz?.InformarResultadoComando(comando, ok, "Carrito vaciado.");
-                        _voz?.Hablar("Carrito vaciado");
+                        _voz?.Responder(
+                            comando,
+                            ok ? "Carrito vaciado." : "No se pudo vaciar el carrito.",
+                            ok);
                     }
                     break;
 
@@ -718,13 +844,14 @@ namespace GameStation.Views
                     if (_carritoWin is { IsLoaded: true })
                     {
                         bool ok = _carritoWin.DesplazarAbajo();
-                        _voz?.InformarResultadoComando(comando, ok, ok ? "Carrito desplazado hacia abajo." : "No hay más elementos hacia abajo.");
-                        _voz?.Hablar(ok ? "Bajando en el carrito" : "Ya estás al final");
+                        _voz?.Responder(
+                            comando,
+                            ok ? "Bajando en el carrito." : "Ya estás al final del carrito.",
+                            ok);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "Abre primero el carrito para desplazarte.");
-                        _voz?.Hablar("Abre primero el carrito");
+                        _voz?.Responder(comando, "Abre primero el carrito para desplazarte.", false);
                     }
                     break;
 
@@ -732,13 +859,14 @@ namespace GameStation.Views
                     if (_carritoWin is { IsLoaded: true })
                     {
                         bool ok = _carritoWin.DesplazarArriba();
-                        _voz?.InformarResultadoComando(comando, ok, ok ? "Carrito desplazado hacia arriba." : "No hay más elementos hacia arriba.");
-                        _voz?.Hablar(ok ? "Subiendo en el carrito" : "Ya estás al inicio");
+                        _voz?.Responder(
+                            comando,
+                            ok ? "Subiendo en el carrito." : "Ya estás al inicio del carrito.",
+                            ok);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "Abre primero el carrito para desplazarte.");
-                        _voz?.Hablar("Abre primero el carrito");
+                        _voz?.Responder(comando, "Abre primero el carrito para desplazarte.", false);
                     }
                     break;
 
@@ -747,13 +875,14 @@ namespace GameStation.Views
                     if (_carritoWin is { IsLoaded: true })
                     {
                         bool ok = _carritoWin.IrAlInicio();
-                        _voz?.InformarResultadoComando(comando, ok, ok ? "Desplazado al inicio del carrito." : "El carrito está vacío.");
-                        _voz?.Hablar(ok ? "Al inicio del carrito" : "El carrito está vacío");
+                        _voz?.Responder(
+                            comando,
+                            ok ? "Desplazado al inicio del carrito." : "El carrito está vacío.",
+                            ok);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "Abre primero el carrito.");
-                        _voz?.Hablar("Abre primero el carrito");
+                        _voz?.Responder(comando, "Abre primero el carrito.", false);
                     }
                     break;
 
@@ -762,13 +891,14 @@ namespace GameStation.Views
                     if (_carritoWin is { IsLoaded: true })
                     {
                         bool ok = _carritoWin.IrAlFinal();
-                        _voz?.InformarResultadoComando(comando, ok, ok ? "Desplazado al final del carrito." : "El carrito está vacío.");
-                        _voz?.Hablar(ok ? "Al final del carrito" : "El carrito está vacío");
+                        _voz?.Responder(
+                            comando,
+                            ok ? "Desplazado al final del carrito." : "El carrito está vacío.",
+                            ok);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "Abre primero el carrito.");
-                        _voz?.Hablar("Abre primero el carrito");
+                        _voz?.Responder(comando, "Abre primero el carrito.", false);
                     }
                     break;
 
@@ -782,13 +912,11 @@ namespace GameStation.Views
                         int idx = _indiceTiendaSeleccionado >= 0 ? _indiceTiendaSeleccionado : 0;
                         SeleccionarJuegoTiendaPorIndice(idx);
                         AgregarJuegoTiendaAlCarrito(_juegosTienda[idx]);
-                        _voz?.InformarResultadoComando(comando, true, $"Añadido '{_juegosTienda[idx].Titulo}' al carrito.");
-                        _voz?.Hablar($"Añadido {_juegosTienda[idx].Titulo} al carrito");
+                        _voz?.Responder(comando, $"Añadido {_juegosTienda[idx].Titulo} al carrito.", true);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "No hay juegos disponibles en la tienda.");
-                        _voz?.Hablar("No hay juegos en la tienda");
+                        _voz?.Responder(comando, "No hay juegos disponibles en la tienda.", false);
                     }
                     break;
 
@@ -801,13 +929,11 @@ namespace GameStation.Views
                     {
                         SeleccionarJuegoTiendaPorIndice(0);
                         AgregarJuegoTiendaAlCarrito(_juegosTienda[0]);
-                        _voz?.InformarResultadoComando(comando, true, $"Añadido '{_juegosTienda[0].Titulo}' al carrito.");
-                        _voz?.Hablar($"Añadido {_juegosTienda[0].Titulo} al carrito");
+                        _voz?.Responder(comando, $"Añadido {_juegosTienda[0].Titulo} al carrito.", true);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "No hay juegos disponibles en la tienda.");
-                        _voz?.Hablar("No hay juegos en la tienda");
+                        _voz?.Responder(comando, "No hay juegos disponibles en la tienda.", false);
                     }
                     break;
 
@@ -821,12 +947,11 @@ namespace GameStation.Views
                         int siguiente = (_indiceTiendaSeleccionado + 1) % _juegosTienda.Count;
                         SeleccionarJuegoTiendaPorIndice(siguiente);
                         AgregarJuegoTiendaAlCarrito(_juegosTienda[siguiente]);
-                        _voz?.InformarResultadoComando(comando, true, $"Añadido '{_juegosTienda[siguiente].Titulo}' al carrito.");
-                        _voz?.Hablar($"Añadido {_juegosTienda[siguiente].Titulo} al carrito");
+                        _voz?.Responder(comando, $"Añadido {_juegosTienda[siguiente].Titulo} al carrito.", true);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "No hay juegos disponibles en la tienda.");
+                        _voz?.Responder(comando, "No hay juegos disponibles en la tienda.", false);
                     }
                     break;
 
@@ -840,12 +965,11 @@ namespace GameStation.Views
                         int anterior = (_indiceTiendaSeleccionado - 1 + _juegosTienda.Count) % _juegosTienda.Count;
                         SeleccionarJuegoTiendaPorIndice(anterior);
                         AgregarJuegoTiendaAlCarrito(_juegosTienda[anterior]);
-                        _voz?.InformarResultadoComando(comando, true, $"Añadido '{_juegosTienda[anterior].Titulo}' al carrito.");
-                        _voz?.Hablar($"Añadido {_juegosTienda[anterior].Titulo} al carrito");
+                        _voz?.Responder(comando, $"Añadido {_juegosTienda[anterior].Titulo} al carrito.", true);
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "No hay juegos disponibles en la tienda.");
+                        _voz?.Responder(comando, "No hay juegos disponibles en la tienda.", false);
                     }
                     break;
 
@@ -856,12 +980,11 @@ namespace GameStation.Views
                         if (_juegosTienda.Count > 0)
                         {
                             SeleccionarJuegoTiendaPorIndice(0);
-                            _voz?.InformarResultadoComando(comando, true, $"Seleccionado en tienda: '{_juegosTienda[0].Titulo}'.");
-                            _voz?.Hablar($"Seleccionado {_juegosTienda[0].Titulo}");
+                            _voz?.Responder(comando, $"Seleccionado {_juegosTienda[0].Titulo} en la tienda.", true);
                         }
                         else
                         {
-                            _voz?.InformarResultadoComando(comando, false, "No hay juegos en la tienda para seleccionar.");
+                            _voz?.Responder(comando, "No hay juegos en la tienda para seleccionar.", false);
                         }
                     }
                     else if (Biblioteca.Visibility == Visibility.Visible)
@@ -871,18 +994,16 @@ namespace GameStation.Views
                         if (_juegosBibliotecaVisibles.Count > 0)
                         {
                             EstablecerSeleccionBiblioteca(_juegosBibliotecaVisibles[0]);
-                            _voz?.InformarResultadoComando(comando, true, $"Seleccionado '{_juegosBibliotecaVisibles[0].Titulo}'.");
-                            _voz?.Hablar($"Seleccionado {_juegosBibliotecaVisibles[0].Titulo}");
+                            _voz?.Responder(comando, $"Seleccionado {_juegosBibliotecaVisibles[0].Titulo}.", true);
                         }
                         else
                         {
-                            _voz?.InformarResultadoComando(comando, false, "No hay juegos visibles en la biblioteca.");
+                            _voz?.Responder(comando, "No hay juegos visibles en la biblioteca.", false);
                         }
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "Esta sección no tiene juegos para seleccionar.");
-                        _voz?.Hablar("Aquí no hay juegos para seleccionar");
+                        _voz?.Responder(comando, "Esta sección no tiene juegos para seleccionar.", false);
                     }
                     break;
 
@@ -894,13 +1015,11 @@ namespace GameStation.Views
                         {
                             int siguiente = (_indiceTiendaSeleccionado + 1) % _juegosTienda.Count;
                             SeleccionarJuegoTiendaPorIndice(siguiente);
-                            _voz?.InformarResultadoComando(comando, true, $"Seleccionado en tienda: '{_juegosTienda[siguiente].Titulo}'.");
-                            _voz?.Hablar($"Seleccionado {_juegosTienda[siguiente].Titulo}");
+                            _voz?.Responder(comando, $"Seleccionado {_juegosTienda[siguiente].Titulo} en la tienda.", true);
                         }
                         else
                         {
-                            _voz?.InformarResultadoComando(comando, false, "No hay juegos en la tienda para seleccionar.");
-                            _voz?.Hablar("No hay juegos en la tienda");
+                            _voz?.Responder(comando, "No hay juegos en la tienda para seleccionar.", false);
                         }
                     }
                     else if (Biblioteca.Visibility == Visibility.Visible)
@@ -914,18 +1033,16 @@ namespace GameStation.Views
                                 : -1;
                             int siguiente = (actual + 1) % _juegosBibliotecaVisibles.Count;
                             EstablecerSeleccionBiblioteca(_juegosBibliotecaVisibles[siguiente]);
-                            _voz?.InformarResultadoComando(comando, true, $"Seleccionado '{_juegosBibliotecaVisibles[siguiente].Titulo}'.");
-                            _voz?.Hablar($"Seleccionado {_juegosBibliotecaVisibles[siguiente].Titulo}");
+                            _voz?.Responder(comando, $"Seleccionado {_juegosBibliotecaVisibles[siguiente].Titulo}.", true);
                         }
                         else
                         {
-                            _voz?.InformarResultadoComando(comando, false, "No hay juegos visibles en la biblioteca.");
+                            _voz?.Responder(comando, "No hay juegos visibles en la biblioteca.", false);
                         }
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "Esta sección no tiene juegos para seleccionar.");
-                        _voz?.Hablar("Aquí no hay juegos para seleccionar");
+                        _voz?.Responder(comando, "Esta sección no tiene juegos para seleccionar.", false);
                     }
                     break;
 
@@ -937,13 +1054,11 @@ namespace GameStation.Views
                         {
                             int anterior = (_indiceTiendaSeleccionado - 1 + _juegosTienda.Count) % _juegosTienda.Count;
                             SeleccionarJuegoTiendaPorIndice(anterior);
-                            _voz?.InformarResultadoComando(comando, true, $"Seleccionado en tienda: '{_juegosTienda[anterior].Titulo}'.");
-                            _voz?.Hablar($"Seleccionado {_juegosTienda[anterior].Titulo}");
+                            _voz?.Responder(comando, $"Seleccionado {_juegosTienda[anterior].Titulo} en la tienda.", true);
                         }
                         else
                         {
-                            _voz?.InformarResultadoComando(comando, false, "No hay juegos en la tienda para seleccionar.");
-                            _voz?.Hablar("No hay juegos en la tienda");
+                            _voz?.Responder(comando, "No hay juegos en la tienda para seleccionar.", false);
                         }
                     }
                     else if (Biblioteca.Visibility == Visibility.Visible)
@@ -957,18 +1072,16 @@ namespace GameStation.Views
                                 : 0;
                             int anterior = (actual - 1 + _juegosBibliotecaVisibles.Count) % _juegosBibliotecaVisibles.Count;
                             EstablecerSeleccionBiblioteca(_juegosBibliotecaVisibles[anterior]);
-                            _voz?.InformarResultadoComando(comando, true, $"Seleccionado '{_juegosBibliotecaVisibles[anterior].Titulo}'.");
-                            _voz?.Hablar($"Seleccionado {_juegosBibliotecaVisibles[anterior].Titulo}");
+                            _voz?.Responder(comando, $"Seleccionado {_juegosBibliotecaVisibles[anterior].Titulo}.", true);
                         }
                         else
                         {
-                            _voz?.InformarResultadoComando(comando, false, "No hay juegos visibles en la biblioteca.");
+                            _voz?.Responder(comando, "No hay juegos visibles en la biblioteca.", false);
                         }
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "Esta sección no tiene juegos para seleccionar.");
-                        _voz?.Hablar("Aquí no hay juegos para seleccionar");
+                        _voz?.Responder(comando, "Esta sección no tiene juegos para seleccionar.", false);
                     }
                     break;
 
@@ -981,12 +1094,11 @@ namespace GameStation.Views
                             int idx = _indiceTiendaSeleccionado >= 0 ? _indiceTiendaSeleccionado : 0;
                             SeleccionarJuegoTiendaPorIndice(idx);
                             AgregarJuegoTiendaAlCarrito(_juegosTienda[idx]);
-                            _voz?.InformarResultadoComando(comando, true, $"Añadido '{_juegosTienda[idx].Titulo}' al carrito desde tienda.");
-                            _voz?.Hablar($"Añadido {_juegosTienda[idx].Titulo} al carrito");
+                            _voz?.Responder(comando, $"Añadido {_juegosTienda[idx].Titulo} al carrito desde la tienda.", true);
                         }
                         else
                         {
-                            _voz?.InformarResultadoComando(comando, false, "No hay juegos en la tienda.");
+                            _voz?.Responder(comando, "No hay juegos en la tienda.", false);
                         }
                     }
                     else
@@ -997,12 +1109,11 @@ namespace GameStation.Views
                         {
                             EstablecerSeleccionBiblioteca(objetivo);
                             MostrarDetalleJuego(objetivo);
-                            _voz?.InformarResultadoComando(comando, true, $"Abierto detalle de '{objetivo.Titulo}'.");
-                            _voz?.Hablar($"Abriendo {objetivo.Titulo}");
+                            _voz?.Responder(comando, $"Abriendo {objetivo.Titulo}.", true);
                         }
                         else
                         {
-                            _voz?.InformarResultadoComando(comando, false, "No hay ningún juego disponible para abrir.");
+                            _voz?.Responder(comando, "No hay ningún juego disponible para abrir.", false);
                         }
                     }
                     break;
@@ -1010,19 +1121,20 @@ namespace GameStation.Views
                 case "jugar":
                     if (PanelDetalleJuego.Visibility == Visibility.Visible && _juegoDetalleActual != null)
                     {
+                        _voz?.Responder(comando, $"Ejecutando {_juegoDetalleActual.Titulo}.", true);
+                        await Dispatcher.Yield(DispatcherPriority.Render);
                         EjecutarJuegoDetalle_Click(this, new RoutedEventArgs());
-                        _voz?.InformarResultadoComando(comando, true, $"Ejecutando '{_juegoDetalleActual.Titulo}'.");
                     }
                     else if (_juegoBibliotecaSeleccionado != null)
                     {
                         MostrarDetalleJuego(_juegoBibliotecaSeleccionado);
+                        _voz?.Responder(comando, $"Ejecutando {_juegoBibliotecaSeleccionado.Titulo}.", true);
+                        await Dispatcher.Yield(DispatcherPriority.Render);
                         EjecutarJuegoDetalle_Click(this, new RoutedEventArgs());
-                        _voz?.InformarResultadoComando(comando, true, $"Ejecutando '{_juegoBibliotecaSeleccionado.Titulo}'.");
                     }
                     else
                     {
-                        _voz?.InformarResultadoComando(comando, false, "Selecciona o abre primero un juego de la biblioteca.");
-                        _voz?.Hablar("Selecciona primero un juego");
+                        _voz?.Responder(comando, "Selecciona o abre primero un juego de la biblioteca.", false);
                     }
                     break;
 
@@ -1031,8 +1143,7 @@ namespace GameStation.Views
                     PanelDetalleJuego.Visibility = Visibility.Collapsed;
                     PanelListaJuegos.Visibility = Visibility.Visible;
                     TxtBuscarJuego.Focus();
-                    _voz?.InformarResultadoComando(comando, true, "Cuadro de búsqueda enfocado.");
-                    _voz?.Hablar("Buscador listo");
+                    _voz?.Responder(comando, "Buscador listo.", true);
                     break;
 
                 case "dictar busqueda":
@@ -1041,62 +1152,72 @@ namespace GameStation.Views
 
                 case "limpiar busqueda":
                     TxtBuscarJuego.Text = string.Empty;
-                    _voz?.InformarResultadoComando(comando, true, "Búsqueda limpiada.");
-                    _voz?.Hablar("Búsqueda limpiada");
+                    _voz?.Responder(comando, "Búsqueda limpiada.", true);
                     break;
 
                 case "mi cuenta":
                     CambiarSeccion(Perfil, BtnPerfil);
-                    _voz?.InformarResultadoComando(comando, true, "Mostrando detalles de cuenta.");
+                    _voz?.Responder(comando, $"Cuenta activa de {usuarioActual}.", true);
+                    await Dispatcher.Yield(DispatcherPriority.Render);
                     MiCuenta_Click(this, new RoutedEventArgs());
                     break;
 
                 case "foros":
                     CambiarSeccion(Comunidad, BtnNavComunidad);
-                    _voz?.InformarResultadoComando(comando, true, "Abriendo foros de discusión.");
+                    _voz?.Responder(comando, "Abriendo foros de discusión.", true);
+                    await Dispatcher.Yield(DispatcherPriority.Render);
                     Foro_Click(this, new RoutedEventArgs());
                     break;
 
                 case "amigos":
                     CambiarSeccion(Comunidad, BtnNavComunidad);
-                    _voz?.InformarResultadoComando(comando, true, "Abriendo lista de amigos.");
+                    _voz?.Responder(comando, "Abriendo lista de amigos.", true);
+                    await Dispatcher.Yield(DispatcherPriority.Render);
                     Amigos_Click(this, new RoutedEventArgs());
                     break;
 
                 case "ayuda":
                     CambiarSeccion(Soporte, BtnNavSoporte);
-                    _voz?.InformarResultadoComando(comando, true, "Abriendo preguntas frecuentes.");
+                    _voz?.Responder(comando, "Abriendo preguntas frecuentes.", true);
+                    await Dispatcher.Yield(DispatcherPriority.Render);
                     Ayuda_Click(this, new RoutedEventArgs());
                     break;
 
                 case "contactar":
                     CambiarSeccion(Soporte, BtnNavSoporte);
-                    _voz?.InformarResultadoComando(comando, true, "Abriendo contacto con soporte.");
+                    _voz?.Responder(comando, "Abriendo formulario de contacto con soporte.", true);
+                    await Dispatcher.Yield(DispatcherPriority.Render);
                     Contactar_Click(this, new RoutedEventArgs());
                     break;
 
                 case "activar micro":
                     if (_voz is { MicrofonoActivo: true })
                     {
-                        _voz.InformarResultadoComando(comando, false, "El micrófono ya estaba activo.");
+                        _voz.Responder(comando, "El micrófono ya estaba activo.", false);
                     }
                     else
                     {
-                        _voz?.IniciarEscucha();
-                        _voz?.InformarResultadoComando(comando, true, "Micrófono activado.");
-                        _voz?.Hablar("Micrófono activado");
+                        _voz?.IniciarEscucha(notificar: false);
+                        if (_voz is { MicrofonoActivo: true })
+                        {
+                            _voz.Responder(comando, "Micrófono activado.", true);
+                        }
+                        else
+                        {
+                            _voz?.Responder(comando, "No se pudo activar el micrófono.", false);
+                        }
                     }
                     break;
 
                 case "desactivar micro":
                     if (_voz is { MicrofonoActivo: false })
                     {
-                        _voz.InformarResultadoComando(comando, false, "El micrófono ya estaba inactivo.");
+                        _voz.Responder(comando, "El micrófono ya estaba inactivo.", false);
                     }
                     else
                     {
-                        _voz?.Hablar("Micrófono desactivado");
-                        _voz?.DetenerEscucha();
+                        _voz?.DetenerEscucha(notificar: false);
+                        _voz?.Responder(comando, "Micrófono desactivado.", true);
                     }
                     break;
 
@@ -1104,21 +1225,27 @@ namespace GameStation.Views
                 case "mostrar comandos":
                 case "comandos":
                     VerComandos_Click(this, new RoutedEventArgs());
-                    _voz?.InformarResultadoComando(comando, true, "Lista de comandos mostrada.");
-                    _voz?.Hablar("Mostrando comandos de voz");
+                    _voz?.Responder(comando, "Mostrando comandos de voz.", true);
                     break;
 
                 case "cerrar sesion":
-                    _voz?.Hablar("Cerrando sesión");
-                    _voz?.InformarResultadoComando(comando, true, "Sesión cerrada.");
+                    await (_voz?.ResponderYEsperarAsync(comando, "Cerrando sesión.", true) ?? Task.CompletedTask);
                     CerrarSesion_Click(this, new RoutedEventArgs());
                     break;
 
                 case "salir":
-                    _voz?.Hablar("Cerrando GameStation");
-                    _voz?.InformarResultadoComando(comando, true, "Cerrando aplicación.");
+                    await (_voz?.ResponderYEsperarAsync(comando, "Cerrando GameStation.", true) ?? Task.CompletedTask);
                     Close();
                     break;
+
+                    default:
+                        _voz?.Responder(comando, $"Comando '{comando}' no reconocido.", false);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                _voz?.Responder(comando, $"Error al ejecutar {comando}: {ex.Message}", false);
             }
         }
 
@@ -1135,13 +1262,20 @@ namespace GameStation.Views
 
             if (_voz.MicrofonoActivo)
             {
-                _voz.Hablar("Micrófono pausado");
-                _voz.DetenerEscucha();
+                _voz.DetenerEscucha(notificar: false);
+                _voz.Responder("desactivar micro", "Micrófono pausado.", true);
             }
             else
             {
-                _voz.IniciarEscucha();
-                _voz.Hablar("Micrófono activado");
+                _voz.IniciarEscucha(notificar: false);
+                if (_voz.MicrofonoActivo)
+                {
+                    _voz.Responder("activar micro", "Micrófono activado.", true);
+                }
+                else
+                {
+                    _voz.Responder("activar micro", "No se pudo activar el micrófono.", false);
+                }
             }
         }
 
@@ -1161,12 +1295,23 @@ namespace GameStation.Views
             _comandosWin.Show();
         }
 
-        private void DictarBusqueda_Click(object sender, RoutedEventArgs e)
+        private async void DictarBusqueda_Click(object sender, RoutedEventArgs e)
         {
             if (_voz == null || !_voz.MicrofonoActivo)
             {
+                const string mensaje = "Activa primero el micrófono para dictar tu búsqueda.";
+                if (_voz != null)
+                {
+                    _voz.Responder("dictar busqueda", mensaje, false);
+                }
+                else
+                {
+                    MostrarRespuestaVozEnPantalla(new RespuestaVozEventArgs("dictar busqueda", mensaje, false));
+                }
+
+                await Dispatcher.Yield(DispatcherPriority.Render);
                 MessageBox.Show(
-                    "Activa primero el micrófono para dictar tu búsqueda.",
+                    mensaje,
                     "Asistente de Voz",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -1174,11 +1319,7 @@ namespace GameStation.Views
             }
 
             SincronizarTitulosConocidosVoz();
-            bool activado = _voz.ActivarModoDictadoBusqueda();
-            if (activado)
-            {
-                _voz.Hablar("Te escucho, di el nombre del juego a buscar");
-            }
+            _voz.ActivarModoDictadoBusqueda();
         }
 
         private void EstablecerSeleccionBiblioteca(Juego juego)
@@ -1285,7 +1426,11 @@ namespace GameStation.Views
 
         private void AnadirSeleccionadoTienda_Click(object sender, RoutedEventArgs e)
         {
-            if (_juegosTienda.Count == 0) return;
+            if (_juegosTienda.Count == 0)
+            {
+                _voz?.Responder("anadir al carrito", "No hay juegos disponibles en la tienda.", false);
+                return;
+            }
             int idx = _indiceTiendaSeleccionado >= 0 ? _indiceTiendaSeleccionado : 0;
             SeleccionarJuegoTiendaPorIndice(idx);
             AgregarJuegoTiendaAlCarrito(_juegosTienda[idx]);
@@ -1293,7 +1438,11 @@ namespace GameStation.Views
 
         private void AnadirPrimeroTienda_Click(object sender, RoutedEventArgs e)
         {
-            if (_juegosTienda.Count == 0) return;
+            if (_juegosTienda.Count == 0)
+            {
+                _voz?.Responder("anadir primero", "No hay juegos disponibles en la tienda.", false);
+                return;
+            }
             SeleccionarJuegoTiendaPorIndice(0);
             AgregarJuegoTiendaAlCarrito(_juegosTienda[0]);
         }
@@ -1309,6 +1458,8 @@ namespace GameStation.Views
 
         protected override void OnClosed(EventArgs e)
         {
+            _timerRespuestaVoz.Stop();
+
             if (_comandosWin is { IsLoaded: true })
             {
                 _comandosWin.Close();
@@ -1330,8 +1481,11 @@ namespace GameStation.Views
 
         private void ActualizarColoresMenu(Button botonActivo)
         {
-            var colorInactivo = (Brush)new BrushConverter().ConvertFrom("#9fb0c0")!;
-            var colorActivo = (Brush)new BrushConverter().ConvertFrom("#66c0f4")!;
+            var converter = new BrushConverter();
+            var colorInactivo = (Brush)converter.ConvertFrom("#9fb0c0")!;
+            var colorActivo = (Brush)converter.ConvertFrom("#66c0f4")!;
+            var fondoTabActivo = (Brush)converter.ConvertFrom("#1c283b")!;
+            var fondoPerfilInactivo = (Brush)converter.ConvertFrom("#1d2636")!;
 
             BtnNavTienda.Foreground = colorInactivo;
             BtnNavBiblioteca.Foreground = colorInactivo;
@@ -1339,9 +1493,16 @@ namespace GameStation.Views
             BtnNavSoporte.Foreground = colorInactivo;
             BtnPerfil.Foreground = colorInactivo;
 
+            BtnNavTienda.Background = Brushes.Transparent;
+            BtnNavBiblioteca.Background = Brushes.Transparent;
+            BtnNavComunidad.Background = Brushes.Transparent;
+            BtnNavSoporte.Background = Brushes.Transparent;
+            BtnPerfil.Background = fondoPerfilInactivo;
+
             if (botonActivo != null)
             {
                 botonActivo.Foreground = colorActivo;
+                botonActivo.Background = fondoTabActivo;
             }
         }
 

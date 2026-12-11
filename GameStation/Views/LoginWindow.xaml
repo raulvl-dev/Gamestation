@@ -8,41 +8,163 @@
         MinHeight="700"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanMinimize"
-        Background="#080c14">
+        Background="#0b1019">
 
-    <Border Background="#080c14" Padding="35">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
+    <Window.Resources>
+        <Style x:Key="LoginInputBoxStyle" TargetType="Border">
+            <Setter Property="Background" Value="#162030"/>
+            <Setter Property="BorderBrush" Value="#24354f"/>
+            <Setter Property="BorderThickness" Value="1.2"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="#3a557c"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="#66c0f4"/>
+                    <Setter Property="Background" Value="#1a2639"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
 
-            <TextBlock Grid.Row="0"
-                       Text="GAMESTATION"
-                       FontSize="24"
-                       FontWeight="Black"
-                       Foreground="#f8fafc"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,30"/>
+        <Style x:Key="LoginPrimaryBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1b6ca8"/>
+            <Setter Property="Foreground" Value="#ffffff"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderBrush" Value="#3898e0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2382c9"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#66c0f4"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#155585"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-            <StackPanel Grid.Row="1" VerticalAlignment="Center">
+        <Style x:Key="LoginSecondaryBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1a2434"/>
+            <Setter Property="Foreground" Value="#d7e3ee"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderBrush" Value="#2c3d57"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#233146"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#66c0f4"/>
+                                <Setter Property="Foreground" Value="#ffffff"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#151d2b"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LoginGhostBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#8f9ca8"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="16,6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1a2230"/>
+                                <Setter Property="Foreground" Value="#f8fafc"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#0b1019" Offset="0"/>
+                <GradientStop Color="#121824" Offset="0.55"/>
+                <GradientStop Color="#0e1522" Offset="1"/>
+            </LinearGradientBrush>
+        </Grid.Background>
+
+        <Border Margin="32"
+                Padding="30,32"
+                VerticalAlignment="Center"
+                Background="#131a26"
+                BorderBrush="#233046"
+                BorderThickness="1"
+                CornerRadius="14">
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" BlurRadius="28" ShadowDepth="8" Opacity="0.55"/>
+            </Border.Effect>
+
+            <StackPanel>
+                <StackPanel HorizontalAlignment="Center" Margin="0,0,0,28">
+                    <TextBlock Text="⚡ GAMESTATION"
+                               FontSize="24"
+                               FontWeight="Black"
+                               Foreground="#66c0f4"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="Accede a tu biblioteca, tienda y asistente de voz"
+                               FontSize="12"
+                               Foreground="#8b9bb0"
+                               HorizontalAlignment="Center"
+                               Margin="0,6,0,0"/>
+                </StackPanel>
 
                 <TextBlock Text="NOMBRE DE USUARIO"
                            Foreground="#94a3b8"
-                           FontSize="11"
+                           FontSize="10.5"
                            FontWeight="Bold"
-                           Margin="0,0,0,6"/>
-                <Border Background="#162030"
-                        CornerRadius="6"
-                        BorderBrush="#22334f"
-                        BorderThickness="1"
-                        Height="40"
-                        Margin="0,0,0,16">
+                           Margin="2,0,0,6"/>
+                <Border Style="{StaticResource LoginInputBoxStyle}" Margin="0,0,0,16">
                     <TextBox x:Name="txtUsuario"
                              TextChanged="TxtUsuario_TextChanged"
                              Background="Transparent"
                              Foreground="#f8fafc"
-                             CaretBrush="#f8fafc"
+                             CaretBrush="#66c0f4"
                              BorderThickness="0"
                              VerticalContentAlignment="Center"
                              Padding="12,0"
@@ -51,15 +173,10 @@
 
                 <TextBlock Text="CONTRASEÑA"
                            Foreground="#94a3b8"
-                           FontSize="11"
+                           FontSize="10.5"
                            FontWeight="Bold"
-                           Margin="0,0,0,6"/>
-                <Border Background="#162030"
-                        CornerRadius="6"
-                        BorderBrush="#22334f"
-                        BorderThickness="1"
-                        Height="40"
-                        Margin="0,0,0,16">
+                           Margin="2,0,0,6"/>
+                <Border Style="{StaticResource LoginInputBoxStyle}" Margin="0,0,0,18">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -70,7 +187,7 @@
                                      Grid.Column="0"
                                      Background="Transparent"
                                      Foreground="#f8fafc"
-                                     CaretBrush="#f8fafc"
+                                     CaretBrush="#66c0f4"
                                      BorderThickness="0"
                                      VerticalContentAlignment="Center"
                                      Padding="12,0"
@@ -80,7 +197,7 @@
                                  Grid.Column="0"
                                  Background="Transparent"
                                  Foreground="#f8fafc"
-                                 CaretBrush="#f8fafc"
+                                 CaretBrush="#66c0f4"
                                  BorderThickness="0"
                                  VerticalContentAlignment="Center"
                                  Padding="12,0"
@@ -94,6 +211,18 @@
                                 BorderThickness="0"
                                 Cursor="Hand"
                                 ToolTip="Mostrar / ocultar contraseña">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Margin="4">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#223149"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
                             <Grid Width="20" Height="20">
                                 <Path x:Name="IconoOjoAbierto"
                                       Data="M 1,10 C 3.5,5.2 6.6,3 10,3 C 13.4,3 16.5,5.2 19,10 C 16.5,14.8 13.4,17 10,17 C 6.6,17 3.5,14.8 1,10 Z M 10,6.5 A 3.5,3.5 0 1,0 10,13.5 A 3.5,3.5 0 1,0 10,6.5 Z"
@@ -117,8 +246,8 @@
                         Background="#221013"
                         BorderBrush="#521c24"
                         BorderThickness="1"
-                        CornerRadius="6"
-                        Padding="10,8"
+                        CornerRadius="8"
+                        Padding="12,9"
                         Margin="0,0,0,16"
                         Visibility="Collapsed">
                     <TextBlock x:Name="txtError"
@@ -132,40 +261,24 @@
 
                 <Button x:Name="btnLogin"
                         Content="INICIAR SESIÓN"
-                        Height="42"
+                        Height="44"
                         Click="Login_Click"
-                        Background="#10b981"
-                        Foreground="#ffffff"
-                        FontSize="12"
-                        FontWeight="Bold"
-                        BorderThickness="0"
-                        Cursor="Hand"
-                        Margin="0,0,0,10"/>
+                        Style="{StaticResource LoginPrimaryBtnStyle}"
+                        Margin="0,4,0,10"/>
 
                 <Button x:Name="btnNuevoUsuario"
-                        Content="NUEVO USUARIO"
+                        Content="CREAR NUEVO USUARIO"
                         Height="42"
                         Click="NuevoUsuario_Click"
-                        Background="#10b981"
-                        Foreground="#ffffff"
-                        FontSize="12"
-                        FontWeight="Bold"
-                        BorderThickness="0"
-                        Cursor="Hand"
-                        Margin="0,0,0,10"/>
+                        Style="{StaticResource LoginSecondaryBtnStyle}"
+                        Margin="0,0,0,14"/>
 
-                <Button Content="Salir"
-                        Height="36"
+                <Button Content="Salir de GameStation"
+                        Height="34"
                         Click="Salir_Click"
-                        Background="Transparent"
-                        Foreground="#94a3b8"
-                        FontSize="13"
-                        FontWeight="SemiBold"
-                        BorderThickness="0"
-                        Cursor="Hand"
+                        Style="{StaticResource LoginGhostBtnStyle}"
                         HorizontalAlignment="Center"/>
-
             </StackPanel>
-        </Grid>
-    </Border>
+        </Border>
+    </Grid>
 </Window>

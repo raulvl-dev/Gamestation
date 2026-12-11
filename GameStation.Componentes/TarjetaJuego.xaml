@@ -75,34 +75,47 @@
                 </Border.Background>
             </Border>
 
+            <Border IsHitTestVisible="False" VerticalAlignment="Bottom" Height="74">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#000f172a" Offset="0"/>
+                        <GradientStop Color="#CC0f172a" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+
             <Border x:Name="BadgeTitulo"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Top"
-                    Background="#e00f172a"
-                    CornerRadius="0,0,6,0"
-                    Padding="10,4">
+                    Background="#E60f172a"
+                    BorderBrush="#273c56"
+                    BorderThickness="0,0,1,1"
+                    CornerRadius="0,0,8,0"
+                    Padding="11,5">
                 <TextBlock x:Name="TxtTitulo"
                            Text="Juego"
                            FontSize="12.5"
                            FontWeight="Bold"
                            Foreground="#ffffff"
                            TextTrimming="CharacterEllipsis"
-                           MaxWidth="200"/>
+                           MaxWidth="210"/>
             </Border>
 
             <Border HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
-                    Background="#e00f172a"
-                    CornerRadius="6,0,0,0"
-                    Padding="10,6">
+                    Background="#E60f172a"
+                    BorderBrush="#273c56"
+                    BorderThickness="1,1,0,0"
+                    CornerRadius="8,0,0,0"
+                    Padding="11,6">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtPrecio"
                                Text="29,99 €"
                                FontSize="13.5"
                                FontWeight="Bold"
-                               Foreground="#ffffff"
+                               Foreground="#34d399"
                                VerticalAlignment="Center"
-                               Margin="0,0,8,0"/>
+                               Margin="0,0,9,0"/>
 
                     <Button x:Name="BtnAnadirCarrito"
                             Content="+ Carrito"
@@ -111,9 +124,28 @@
                             Foreground="White"
                             FontSize="11"
                             FontWeight="Bold"
-                            Padding="9,4"
+                            Padding="10,4"
                             BorderThickness="0"
-                            Cursor="Hand"/>
+                            Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd"
+                                        Background="{TemplateBinding Background}"
+                                        CornerRadius="5"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#34d399"/>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#059669"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                 </StackPanel>
             </Border>
         </Grid>

@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using GameStation.Componentes;
 
 namespace GameStation.Views
@@ -16,6 +17,7 @@ namespace GameStation.Views
     {
         private readonly ObservableCollection<CarritoEventArgs> _items;
         private readonly CultureInfo _culturaEs = new("es-ES");
+        private readonly DispatcherTimer _timerRespuestaVoz;
         private ScrollViewer? _sv;
 
         public event Func<Task<bool>>? CompraSolicitadaAsync;
@@ -24,6 +26,15 @@ namespace GameStation.Views
         {
             InitializeComponent();
             _items = items;
+            _timerRespuestaVoz = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(5)
+            };
+            _timerRespuestaVoz.Tick += (_, _) =>
+            {
+                _timerRespuestaVoz.Stop();
+                BannerRespuestaVozCarrito.Visibility = Visibility.Collapsed;
+            };
             LstCarrito.ItemsSource = _items;
             _items.CollectionChanged += (_, _) => RefrescarResumen();
             KeyDown += OnKeyDown;
@@ -33,6 +44,7 @@ namespace GameStation.Views
                 LstCarrito.UpdateLayout();
                 _sv = ObtenerScrollViewer();
             };
+            Closed += (_, _) => _timerRespuestaVoz.Stop();
             RefrescarResumen();
         }
 
@@ -242,6 +254,43 @@ namespace GameStation.Views
         public void CerrarCarrito() => Close();
 
         public void RefrescarResumenPublico() => RefrescarResumen();
+
+        public void MostrarRespuestaVoz(string comando, string mensaje, bool? exito)
+        {
+            if (string.IsNullOrWhiteSpace(mensaje))
+            {
+                return;
+            }
+
+            string colorBorde = exito switch
+            {
+                true => "#34d399",
+                false => "#f87171",
+                null => "#66c0f4"
+            };
+
+            string icono = exito switch
+            {
+                true => "🔊",
+                false => "⚠",
+                null => "🎙"
+            };
+
+            var converter = new BrushConverter();
+            Brush pincelAcento = (Brush)converter.ConvertFrom(colorBorde)!;
+
+            BannerRespuestaVozCarrito.BorderBrush = pincelAcento;
+            TxtComandoRespuestaVozCarrito.Foreground = pincelAcento;
+            TxtIconoRespuestaVozCarrito.Text = icono;
+            TxtComandoRespuestaVozCarrito.Text = string.IsNullOrWhiteSpace(comando)
+                ? "RESPUESTA DE VOZ"
+                : $"VOZ · \"{comando}\"";
+            TxtMensajeRespuestaVozCarrito.Text = mensaje;
+            BannerRespuestaVozCarrito.Visibility = Visibility.Visible;
+
+            _timerRespuestaVoz.Stop();
+            _timerRespuestaVoz.Start();
+        }
 
         private void RefrescarResumen()
         {
